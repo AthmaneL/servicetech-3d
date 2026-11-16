@@ -1,3 +1,10 @@
+# v0.3 field simulator validation
+
+- Seven state-engine checks cover three full repair cycles, live–dead–live, capacitor retained charge, repeated/incomplete tests, wrong input jack, incorrect insulation voltage and target, automatic discharge, re-energization gates, state recovery and mentor guidance.
+- Chromium runs all three hands-on jobs through diagnosis, repair, reassembly, power restoration and fan-current verification. It also exercises actual probe dragging, the mobile terminal picker, knowledge checks, mentor explanations, report download, reload persistence and offline reload.
+- The preserved reference lab retains its five engine checks and its nine-call browser suite.
+- Desktop, phone and tablet-width screenshots are inspected. Actual Safari / iOS and assistive-technology testing are not established by these tests.
+
 # v0.2 classroom pilot validation
 
 ## Locally verified
@@ -15,6 +22,3 @@ No manufacturer manuals or equipment CAD assets have been independently authenti
 
 Production publication must be verified separately by checking the GitHub Pages workflow and public URL; local tests do not establish a successful remote deployment. GitHub may require repository Pages configuration changes before a new Actions workflow is allowed to deploy.
 
-## Publication result
-
-Publishing was attempted through the connected GitHub integration. GitHub returned HTTP 403 `Resource not accessible by integration` for Git tree creation (both with and without workflow files) and branch creation. No remote branch or deployed application was changed. Account-level repository permissions reported push access, but that did not establish write access for the integration. The prepared source is packaged in `servicetech-3d-release.zip`. The integration needs repository Contents write permission; committing workflow files may additionally require Workflows write permission.

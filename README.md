@@ -1,4 +1,10 @@
-# ServiceTech 3D · Training Workshop
+# ServiceTech · Field Simulator
+
+The default app is now a hands-on HVAC electrical service bay: use a screwdriver to open the cabinet and isolate leads, configure a multimeter, place probes, test motor insulation with a megohmmeter, repair faults, and verify fan current. Three complete electrical exercises replace the earlier click-to-reveal interaction as the main experience.
+
+See [the field simulator guide](docs/FIELD-SIMULATOR.md) for the workflow, instruments, testing and content boundaries. The earlier reference workshop remains available at `library.html`.
+
+## Reference workshop (preserved)
 
 An independent HVAC classroom pilot. Students inspect original representative equipment, take virtual instrument readings, collect evidence, and diagnose service calls. No accounts, analytics, or student names are collected by the app. Journal entries stay in browser storage; JSON export is available.
 
@@ -31,7 +37,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-For a system Chromium installation, set `CHROMIUM_PATH=/usr/bin/chromium` when running `npm run test:e2e`. The test covers all equipment, all nine calls, the evidence gate, duplicate prevention, persistence/export, calculators, offline reload, and mobile overflow. Screenshots are saved in `/tmp/servicetech-desktop.png` and `/tmp/servicetech-mobile.png`.
+For a system Chromium installation, set `CHROMIUM_PATH=/usr/bin/chromium` when running `npm run test:e2e`. The combined suites cover the three hands-on service jobs, probe dragging, physical instrument controls, and the preserved lab’s equipment, all nine calls, the evidence gate, duplicate prevention, persistence/export, calculators, offline reload, and mobile overflow. Screenshots are saved in `/tmp/servicetech-desktop.png` and `/tmp/servicetech-mobile.png`.
 
 ## Deploy
 

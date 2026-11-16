@@ -30,7 +30,7 @@ jobs:
       - name: Stage production assets only
         run: |
           mkdir -p site
-          cp index.html manifest.webmanifest sw.js site/
+          cp index.html library.html manifest.webmanifest sw.js site/
           cp -r css js icons site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
