@@ -1,267 +1,57 @@
-# ServiceTech 3D
+# ServiceTech 3D · Training Workshop
 
-Professional HVAC Interactive Training & Diagnostics
+An independent HVAC classroom pilot. Students inspect original representative equipment, take virtual instrument readings, collect evidence, and diagnose service calls. No accounts, analytics, or student names are collected by the app. Journal entries stay in browser storage; JSON export is available.
 
-ServiceTech 3D is an independent educational platform for residential HVAC technicians\. It is designed around system sequence, real field measurements, safety awareness, and evidence\-based troubleshooting\.
+## What works
 
-## Core Systems
+- Four representative equipment explorers: split AC, furnace, heat pump, and mini-split. Keyboard-accessible component inspection, cabinet separation, perspective rotation, and six-step operating sequences.
+- Original conventional AC / heat-pump ladder schematics, and simplified furnace / ductless functional diagrams. These are teaching illustrations, not installation diagrams.
+- Nine service calls: fan capacitor, restricted airflow, refrigerant loss evidence, flame proving, high-limit cycling, auxiliary heater, defrost sensor, room thermistor, and communication conductor.
+- Simulated multimeter, capacitance, current, temperature, static pressure, and sensor readings with scenario references.
+- Evidence-based scoring: a correct guess without the two required measurements does not complete the call. Completed attempts persist locally and export as JSON; service summaries can be printed.
+- Superheat, subcooling, and cooling temperature-split calculators in Fahrenheit or Celsius. Saturation temperatures must be supplied from an appropriate refrigerant chart; no pressure-to-temperature inference is invented.
+- Responsive layouts, keyboard controls, reduced-motion support, first-use training acknowledgment, and offline application assets after the first successful load.
 
-- Gas furnace
-- Split\-system air conditioner
-- Heat pump
-- Mini\-split and multi\-zone mini\-split
+## Run
 
-## Product Vision
+Node 20+ and Python 3:
 
-ServiceTech 3D will combine:
-
-- Interactive equipment diagrams
-- 3D component exploration
-- Sequence\-of\-operation training
-- Electrical path visualization
-- Refrigerant flow visualization
-- Technician measurement inputs
-- Symptom\-driven troubleshooting
-- AI\-assisted explanations
-- Printable diagnostic reports
-- Mobile\-first design
-- Offline support
-
-## Main Navigation
-
-1. Home
-2. Systems
-3. Diagnostic Lab
-4. Learn
-5. Manufacturer Resources
-6. Safety
-7. About
-
-## System Modules
-
-### Gas Furnace
-
-- Door interlock
-- Transformer and low\-voltage fuse
-- Thermostat heat call
-- Inducer motor
-- Pressure switch
-- Igniter
-- Gas valve
-- Flame sensor
-- High\-limit switch
-- Rollout switches
-- Blower motor
-- Control board
-- Condensate safeties
-
-### Split\-System AC
-
-- Thermostat cooling call
-- Indoor blower
-- Contactor
-- Capacitor
-- Compressor
-- Condenser fan
-- Evaporator airflow
-- TXV or fixed\-orifice operation
-- Superheat
-- Subcooling
-- Temperature split
-- Static pressure
-- Condensate drainage
-- Freeze protection
-
-### Heat Pump
-
-- Heating and cooling modes
-- Reversing valve
-- O/B control
-- Defrost board
-- Outdoor coil sensor
-- Auxiliary heat
-- Emergency heat
-- Compressor and fan operation
-- Refrigerant flow direction
-- Mode\-specific pressure interpretation
-
-### Mini\-Split
-
-- Single\-zone and multi\-zone systems
-- Indoor\-to\-outdoor communication
-- Terminal identification
-- Thermistor testing
-- Indoor fan operation
-- EEV operation
-- Refrigerant distribution
-- One\-zone\-working and one\-zone\-failing logic
-- Error\-code workflow
-- Defrost behavior
-- Drain and condensate faults
-
-## Diagnostic Workflow
-
-Every guided diagnostic should follow this order:
-
-1. Identify the equipment
-2. Select the operating mode
-3. Select the symptom
-4. Confirm safety conditions
-5. Identify the last successful sequence step
-6. Enter technician measurements
-7. Compare the reading with the expected range
-8. Rank likely causes
-9. Recommend the next safest test
-10. Explain what each possible result confirms
-11. Generate a service summary
-
-## AI Response Format
-
-The AI assistant should answer in this structure:
-
-1. What the readings indicate
-2. Most likely causes
-3. Next safest test
-4. Expected reading
-5. What the result would confirm
-6. What not to replace yet
-7. Safety warning
-
-The AI must not guess blindly or recommend replacing a part without supporting evidence\.
-
-## Website Structure
-
-```text
-servicetech-3d/
-├── index.html
-├── README.md
-├── css/
-│   └── style.css
-├── js/
-│   └── app.js
-├── pages/
-│   ├── furnace.html
-│   ├── split-ac.html
-│   ├── heat-pump.html
-│   ├── mini-split.html
-│   ├── diagnostic.html
-│   ├── learn.html
-│   ├── resources.html
-│   └── safety.html
-├── data/
-│   ├── furnace.json
-│   ├── split-ac.json
-│   ├── heat-pump.json
-│   ├── mini-split.json
-│   └── brands.json
-├── images/
-├── icons/
-└── models/
+```sh
+npm install
+npm test
+npm run serve
 ```
 
-## Development Phases
+Open http://localhost:4173. No production build or runtime dependencies are required.
 
-### Phase 1 — Foundation
+Browser regression testing (in another terminal while the server runs):
 
-- Premium homepage
-- Mobile navigation
-- Liability waiver
-- Electronic acknowledgment
-- Equipment selection
-- Professional disclaimer
-- Basic guided diagnostic form
-- GitHub Pages deployment
-
-### Phase 2 — Core Training
-
-- Furnace module
-- Split AC module
-- Heat pump module
-- Mini\-split module
-- Sequence\-of\-operation pages
-- Clickable component diagrams
-- Measurement reference tables
-
-### Phase 3 — Diagnostic Engine
-
-- Symptom trees
-- Technician inputs
-- Rule\-based conclusions
-- Evidence ranking
-- Service report generation
-- Saved local sessions
-
-### Phase 4 — Advanced Visuals
-
-- Three\.js 3D equipment
-- Rotatable models
-- Clickable components
-- Animated electrical paths
-- Animated refrigerant flow
-- Pressure and temperature visualization
-
-### Phase 5 — AI and Accounts
-
-- Secure AI backend
-- Photo and wiring\-diagram analysis
-- Manufacturer\-specific document references
-- Technician accounts
-- Cloud\-saved diagnostic sessions
-- Subscription or enterprise options
-
-## Safety and Liability
-
-The website must display a safety acknowledgment before use\.
-
-ServiceTech 3D is an educational guide only\. It does not replace:
-
-- Manufacturer instructions
-- Licensing requirements
-- Applicable codes
-- Employer procedures
-- Lockout/tagout
-- Personal protective equipment
-- Professional judgment
-
-A licensed attorney should review the waiver and terms before a public commercial launch\.
-
-## Trademark Disclaimer
-
-This website is an independent educational resource\. All trademarks, product names, and company names are the property of their respective owners\. This site is not affiliated with or endorsed by any equipment manufacturer\.
-
-## Brand Usage Rules
-
-- Use manufacturer names only for factual identification\.
-- Do not imply official endorsement\.
-- Do not copy entire service manuals\.
-- Do not reproduce protected diagrams without permission\.
-- Build original diagrams, illustrations, animations, and 3D models\.
-- Link to official public technical resources when appropriate\.
-
-## Initial Design Direction
-
-- Dark premium interface
-- Mobile\-first layout
-- Clear safety hierarchy
-- Large technician\-friendly controls
-- Minimal typing where possible
-- Strong visual distinction between:
-  - Power\-off tests
-  - Live\-voltage tests
-  - Refrigerant tests
-  - Combustion tests
-  - Qualified\-person\-only procedures
-
-## Repository
-
-Suggested repository name:
-
-```text
-servicetech-3d
+```sh
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Expected GitHub Pages URL:
+For a system Chromium installation, set `CHROMIUM_PATH=/usr/bin/chromium` when running `npm run test:e2e`. The test covers all equipment, all nine calls, the evidence gate, duplicate prevention, persistence/export, calculators, offline reload, and mobile overflow. Screenshots are saved in `/tmp/servicetech-desktop.png` and `/tmp/servicetech-mobile.png`.
 
-```text
-https://YOUR-USERNAME.github.io/servicetech-3d/
-```
+## Deploy
+
+This is a static site compatible with GitHub Pages at `/servicetech-3d/`. All application paths are relative. The Pages workflow tests the engine and browser flows before deploying a staging directory containing only production assets. Repository Settings → Pages must use **GitHub Actions** as the source for that workflow to publish. An existing branch-based Pages configuration can continue serving `main` at the repository root without a build.
+
+The service worker uses network-first reads with cached fallback. Increment its cache name when changing its asset list. Users with an already-open older version may need to close all app tabs and reopen for a newly installed worker to activate.
+
+## Content boundary
+
+ST model numbers, nominal ratings, thermistor curves, references, and readings are **original scenario fixtures**. They are not authenticated specifications for commercial units. Schematics omit installation-specific protection, wiring, and controls. Perspective cutaways are SVG illustrations, not CAD or photogrammetry models. Manufacturer links are pointers to official resources, not an integrated manual database. This release contains no AI diagnostic backend.
+
+The app is suitable for supervised pilot evaluation, not a claim of certified curriculum, manufacturer approval, universal diagnostic accuracy, or App Store readiness. Physical equipment work needs qualified supervision and exact manufacturer instructions. See [release validation](docs/RELEASE.md) and [the path to classroom and iOS release](docs/ROADMAP.md).
+
+## Layout
+
+- `js/engine.js`: equipment, scenarios, scoring, and pure calculations
+- `js/diagrams.js`: original interactive SVG cutaways and schematics
+- `js/app.js`: interface, virtual readings, persistence, and export
+- `css/style.css`: responsive workshop interface
+- `tests/`: engine validation and Chromium workflow tests
+- `sw.js`, `manifest.webmanifest`: offline app shell and install metadata
+
+All trademarks belong to their owners. The app is independent of manufacturers.
