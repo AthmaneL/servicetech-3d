@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141a19">
+  <title>Furnace troubleshooting | ServiceTech 3D</title>
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/furnace.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="./">ServiceTech 3D</a><a href="./">Electrical service bay ↗</a></header>
+  <main>
+    <div class="intro">
+      <div><p class="label">GAS FURNACE · SERVICE CALL</p><h1>The furnace won’t light.</h1><p>“I hear it start, but there’s no heat coming out of the vents.”</p></div>
+      <button id="new-call">New service call</button>
+    </div>
+    <div class="grid">
+      <section class="card cabinet" aria-labelledby="cabinet-heading">
+        <div class="card-header"><div><p class="label">ST–F80 · UPFLOW GAS FURNACE</p><h2 id="cabinet-heading">Furnace cabinet</h2></div><span id="power-state"></span></div>
+        <div class="toolbar">
+          <div class="actions" role="group" aria-label="Equipment view"><button data-view="cabinet" aria-pressed="true">Cabinet</button><button data-view="circuit" aria-pressed="false">Igniter circuit</button></div>
+          <button id="zoom" aria-pressed="false">Inspect close-up</button>
+        </div>
+        <div id="cabinet-view">
+          <div id="photo"><img src="images/furnace-cabinet.png" width="1536" height="1024" alt="Representative open gas furnace with inducer, gas valve, burners, igniter, control board and blower"><div id="hotspots"></div></div>
+          <div id="panel-cover"><div><span>ST–F80</span><small>UPFLOW GAS FURNACE</small><i aria-hidden="true"></i><p>Service panel installed</p></div></div>
+        </div>
+        <div id="circuit-view" hidden>
+          <p class="label">FUNCTIONAL IGNITION CIRCUIT</p>
+          <p>Choose a terminal here or in the cabinet to place the active probe.</p>
+          <div class="circuit">
+            <div class="terminal-group"><button data-terminal="B1">B1</button><small>Board output</small></div>
+            <div class="terminal-group"><button data-terminal="H1">H1</button><small>Igniter plug</small></div>
+            <div class="load">Hot-surface igniter</div>
+            <div class="terminal-group"><button data-terminal="H2">H2</button><small>Igniter plug</small></div>
+            <div class="terminal-group"><button data-terminal="N">N</button><small>Board neutral</small></div>
+          </div>
+          <p id="trace-state"></p>
+        </div>
+        <div id="components" class="actions component-list" aria-label="Inspect components"></div>
+        <p id="component-detail"></p>
+        <div class="toolbar actions"><button id="power">Isolate power</button><button id="panel">Remove service panel</button><button id="plug">Disconnect igniter plug</button></div>
+      </section>
+      <aside class="bench" aria-label="Startup and instruments">
+        <section class="card inset">
+          <p class="label">SEQUENCE OF OPERATION</p><h2>Startup and fault code</h2>
+          <ol id="sequence"></ol>
+          <p class="status" role="status"><i id="led" aria-hidden="true"></i><span id="code"></span></p>
+          <button class="primary" id="cycle">Call for heat</button>
+        </section>
+        <section class="card inset">
+          <p class="label">INSTRUMENT BENCH</p><h2>Virtual multimeter</h2>
+          <output id="meter" aria-live="polite">—</output>
+          <div class="meter-controls">
+            <label>Function<select id="mode"><option value="VAC">AC volts</option><option value="OHM">Resistance (Ω)</option></select></label>
+            <label>Active probe<select id="probe"><option value="red">Red probe</option><option value="black">Black probe</option></select></label>
+            <label>Red terminal<select id="red"><option value="">Unplaced</option></select></label>
+            <label>Black terminal<select id="black"><option value="">Unplaced</option></select></label>
+          </div>
+          <p id="meter-hint"></p><button id="record">Record reading</button>
+        </section>
+      </aside>
+    </div>
+    <div class="grid lower">
+      <section class="card inset">
+        <p class="label">TECHNICIAN HANDOFF</p><h2>Evidence log</h2>
+        <p>Run a call for heat to capture draft and board output during startup.</p>
+        <div class="actions"><button data-snapshot="draft">Record draft check</button><button data-snapshot="output">Record board output</button></div>
+        <ul id="evidence"></ul>
+      </section>
+      <section class="card inset">
+        <p class="label">REPAIR BENCH</p><h2>Diagnosis and repair</h2>
+        <form id="diagnosis">
+          <label>Suspected component<select id="cause" required><option value="">Choose component</option></select></label>
+          <label>What evidence supports your diagnosis?<textarea id="reason" maxlength="500" rows="2" required></textarea></label>
+          <button>Submit diagnosis</button>
+        </form>
+        <div class="actions repair"><label>Replacement part<select id="part"><option value="">Choose replacement</option></select></label><button id="repair">Fit replacement</button></div>
+      </section>
+    </div>
+    <div id="feedback" role="status" hidden></div>
+    <footer>Virtual training fixture. Readings and flash codes apply to this exercise. Cabinet artwork is representative.</footer>
+  </main>
+  <script type="module" src="js/furnace.js"></script>
+</body>
+</html>

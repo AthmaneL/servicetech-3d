@@ -4,6 +4,10 @@ The default app is now a hands-on HVAC electrical service bay: use a screwdriver
 
 See [the field simulator guide](docs/FIELD-SIMULATOR.md) for the workflow, instruments, testing and content boundaries. The earlier reference workshop remains available at `library.html`.
 
+## Furnace troubleshooting
+
+Choose **Open furnace simulator** in the service bay. The no-heat call starts with an open igniter. **New service call** cycles through draft proving and ignition control board faults. Learners observe startup and the fixture-specific flash code, inspect the photo-based cabinet, gather evidence with a virtual meter and startup handoff, and verify a full heating cycle after repair.
+
 ## Reference workshop (preserved)
 
 An independent HVAC classroom pilot. Students inspect original representative equipment, take virtual instrument readings, collect evidence, and diagnose service calls. No accounts, analytics, or student names are collected by the app. Journal entries stay in browser storage; JSON export is available.
