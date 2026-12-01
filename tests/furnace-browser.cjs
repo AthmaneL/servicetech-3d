@@ -49,6 +49,7 @@ async function runCall(page, id, flashes, reading) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('http://127.0.0.1:4173/');
     await page.getByRole('button', { name: /Enter the service bay/ }).click();
+    await page.getByRole('button', { name: 'Close resource panel' }).click();
     await page.getByRole('link', { name: /Open furnace simulator/ }).click();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     const calls = [['igniter', 3, 'OL'], ['pressure', 2, '58 Ω'], ['board', 3, '58 Ω']];
