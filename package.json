@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/engine.test.js tests/bay.test.js",
+    "test": "node --test tests/engine.test.js tests/bay.test.js tests/furnace.test.js",
     "serve": "python3 -m http.server 4173",
-    "test:e2e": "node tests/bay-browser.cjs && node tests/browser.cjs"
+    "test:e2e": "node tests/bay-browser.cjs && node tests/browser.cjs && node tests/furnace-browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
