@@ -47,7 +47,7 @@ async function runCall(page, id, flashes, reading) {
     await page.clock.install();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('http://127.0.0.1:4173/');
+    await page.goto('http://127.0.0.1:4173/electrical.html');
     await page.getByRole('button', { name: /Enter the service bay/ }).click();
     await page.getByRole('button', { name: 'Close resource panel' }).click();
     await page.getByRole('link', { name: /Open furnace simulator/ }).click();
