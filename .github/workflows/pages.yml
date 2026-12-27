@@ -30,7 +30,7 @@ jobs:
       - name: Stage production assets only
         run: |
           mkdir -p site
-          cp controls.html electrical.html control-power.html index.html library.html furnace.html manifest.webmanifest sw.js site/
+          cp mobile.html controls.html electrical.html control-power.html index.html library.html furnace.html manifest.webmanifest sw.js site/
           cp -r lab css js icons images site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

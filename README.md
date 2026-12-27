@@ -81,3 +81,7 @@ The app is suitable for supervised pilot evaluation, not a claim of certified cu
 - `sw.js`, `manifest.webmanifest`: offline app shell and install metadata
 
 All trademarks belong to their owners. The app is independent of manufacturers.
+
+## Mobile launch
+
+`mobile.html` bundles the full lab, instruments, 3D code, images and fonts into a single page. It starts with a separate active work order to avoid inheriting a powered-off or faulted session. It shares completed reports with the main lab on the same origin. The specialty workbench links still open their respective pages. After changing the lab, regenerate and commit the page using Node with esbuild 0.25.12 installed and `node portable.cjs`. The mobile launch does not require a service worker.

@@ -6,8 +6,10 @@ import {coach,debrief,localFeedback} from './coach.js'
 import {b,ib,icon,row,clock,esc,$} from './ui.js'
 import {air,temp,gauges,meter,record} from './tools.js'
 
-const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('st5-'+key))||fallback}catch{return fallback}}
-function write(key,item){try{localStorage.setItem('st5-'+key,JSON.stringify(item))}catch{notify('Browser storage unavailable. Export your report before leaving.')}}
+const mobile=document.documentElement.hasAttribute('data-portable')
+const storageKey=key=>'st5-'+(mobile&&key==='job'?'portable-job':key)
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(storageKey(key)))||fallback}catch{return fallback}}
+function write(key,item){try{localStorage.setItem(storageKey(key),JSON.stringify(item))}catch{notify('Browser storage unavailable. Export your report before leaving.')}}
 let s=read('job',start()), journal=read('journal',[]), sound=false
 if(!ids.includes(s.id))s=start()
 const home=()=>heatCall(s.id)||['drain','blower'].includes(s.id)?'in':'out'
@@ -392,7 +394,12 @@ function action(cmd){
     case 'fanOn':s.fanOn=!s.fanOn;render();part('board');break
     case 'clamp':m.indoor=v==='in';m.mode='A';meterReset();instrument('meter');break
     case 'ampQuick':action('clamp:'+place);break
-    case 'runAudio':case 'sound':sound=!sound;header();scene();machinery(sound,place,plant(s));notify(sound?'Equipment audio on':'Sound off');break
+    case 'runAudio':case 'sound':
+      sound=!sound
+      machinery(sound,place,plant(s))
+      header();scene()
+      notify(!sound?'Sound off':!s.power?'Power isolated · restore power to run':!plant(s).call?'Standby · check thermostat and R power':place==='out'&&!plant(s).running?'Outdoor unit stopped · inspect fan and contactor':'Equipment audio enabled')
+      break
     case 'drill':drill(Number(v));break
     case 'answer':drill(...v.split('-').map(Number));break
     case 'guide':guide();break
@@ -490,6 +497,9 @@ $('scene').addEventListener('wheel',e=>{
   e.preventDefault();scale(e.deltaY>0?.91:1.1)
 },{passive:false})
 render()
-if('serviceWorker' in navigator){
+document.addEventListener('visibilitychange',()=>{
+  if(sound)machinery(!document.hidden,place,plant(s))
+})
+if(!mobile&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
 }

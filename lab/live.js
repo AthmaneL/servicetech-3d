@@ -64,9 +64,18 @@ export function animate(photo,p,force){
 }
 let audio
 export function machinery(enabled,place,p){
-  if(!globalThis.AudioContext||(!enabled&&!audio))return
+  try{
+    if(enabled&&navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'
+    if(!enabled&&audio&&navigator.audioSession?.type==='playback')navigator.audioSession.type='auto'
+  }catch{}
+  try{driveAudio(enabled,place,p)}catch{audio=null}
+}
+function driveAudio(enabled,place,p){
+  const Context=globalThis.AudioContext||globalThis.webkitAudioContext
+  if(!Context||(!enabled&&!audio))return
   if(!audio){
-    const ac=new AudioContext()
+    const ac=new Context()
+    ac.resume().catch(()=>{})
     function bank(notes,hz){
       const gain=ac.createGain()
       gain.gain.value=0;gain.connect(ac.destination)
