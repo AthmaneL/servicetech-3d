@@ -1,3 +1,4 @@
+import {clampBench} from './live.js'
 import {plant,pairs,measured,names,isolated,heatCall} from './plant.js'
 import {b,icon,row} from './ui.js'
 
@@ -5,6 +6,7 @@ export const record=(key,extra='')=>b('save:'+key,'Log reading','plus','primary 
 export const modes=Object.keys(pairs)
 export function meter(s,m){
   const {mode,points,active}=m, p=plant(s)
+  if(mode==='A')return clampBench(p,b,record)
   const key=measured(mode,points), clamp=mode==='A'
   const invalid=!key && points.filter(Boolean).length===(clamp?1:2)
   const blocked=key&&isolated(key)&&s.power

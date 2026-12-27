@@ -1,3 +1,4 @@
+import {animate,machinery,bindClamp,discharge} from './live.js'
 import {ids,cases,heatCall,start,plant,measured,names,isolated,sample,missing,score,timeLeft} from './plant.js'
 import {coach,debrief,localFeedback} from './coach.js'
 import {b,ib,icon,row,clock,esc,$} from './ui.js'
@@ -40,7 +41,7 @@ function tick(){
 }
 function header(){
   $('tabs').innerHTML=b('sim','Simulator','box','current')+b('calls','Service calls','clipboard-list')+b('progress','Progress','chart-no-axes-column')
-  $('extras').innerHTML=b('guide','Field guide','book-open','reference')+ib('sound',sound?'volume-2':'volume-x',sound?'Mute interface':'Enable interface sounds')+ib('help','circle-help','How to use the lab')
+  $('extras').innerHTML=b('guide','Field guide','book-open','reference')+ib('sound',sound?'volume-2':'volume-x',sound?'Mute equipment audio':'Enable equipment audio')+ib('help','circle-help','How to use the lab')
 }
 function rail(){
   $('tools').innerHTML='<small>Tools</small>'+Object.entries(tools).map(([id,[ic,name]])=>b('tool:'+id,name,ic,id===tool?'current':'','aria-pressed="'+(id===tool)+'"')).join('')+
@@ -77,12 +78,14 @@ function thermostat(){
     <p>Season lock · ${heatCall(s.id)?'Heating':'Cooling'} fixture</p></div>`
 }
 function scene(){
+  machinery(sound,place,plant(s))
   status()
   if(three){three.update(plant(s));return}
   $('scene').className=place
   $('scene').innerHTML=place==='stat'?thermostat():`<div id="photo"><img draggable="false" src="lab/${place}.webp" alt="${places[place][1]} with service panel removed">
     ${points?Object.entries(parts[place]).map(([key,[x,y,label]])=>`<button class="spot" style="left:${x}%;top:${y}%" data-act="part:${key}" aria-label="${label}"><span>${label}</span></button>`).join(''):''}</div>`
   fit()
+  animate(place==='out'?$('photo'):null,plant(s))
 }
 function clearView(){
   loading++
@@ -103,8 +106,9 @@ async function model(){
 function hidePeek(){peek='';$('peek').hidden=true;$('peek').innerHTML=''}
 function part(key){
   const p=plant(s)
+  const d=discharge(s,p)
   const detail={
-    fan:[p.values.fan,record('fan')],coil:[p.values.coil,record('coil')],
+    fan:[p.values.fan+(d?' · '+d.cfm+' CFM · estimated exhaust '+d.temp+'°F (+'+d.rise+'°F)':''),record('fan')+b('test:A','Clamp current','zap','secondary wide')],coil:[p.values.coil,record('coil')],
     cap:['Dual run · 45/5 µF ±6%. Check the fan section between COM and FAN with power isolated.',b('test:µF','Test capacitance','zap','primary')],
     contact:[p.closed?'Contacts pulled in.':'Contacts open.',b('test:VAC','Test voltage','zap','primary')],
     ports:['R-410A · insulated suction line and smaller liquid line.',b('tool:gauges','Connect gauges','gauge','primary')],
@@ -165,6 +169,7 @@ function instrument(id){
   if(id==='inspect'){close();points=true;scene();return}
   const content={meter:()=>meter(s,m),air:()=>air(s),temp:()=>temp(s),gauges:()=>gauges(s,connections),wiring:()=>wiring(s)}
   show(id,icon(tools[id][0])+({meter:'Digital multimeter',gauges:'Digital manifold',temp:'Temperature probes',air:'Airflow & pressure',wiring:'Wiring diagram'})[id],content[id]())
+  if(id==='meter')bindClamp(plant(s),record)
 }
 function save(key){
   const p=plant(s)
@@ -172,6 +177,7 @@ function save(key){
   if(isolated(key)&&s.power){s.blocks++;persist();return}
   const n=sample(s,key)
   if(key==='gauges')n.value+=' · Lines '+p.cycle.suction+' / '+p.cycle.liquid+' °F'
+  if(key==='fan'&&p.running)n.value+=' · Exhaust '+discharge(s,p).temp+' °F'
   const dup=s.notes.some(x=>x.key===key&&x.phase===s.phase&&x.value===n.value&&x.state===n.state)
   if(!dup){s.notes.push(n);persist();work()}
   close();hidePeek();notify(dup?'Already in field notes':names[key]+' logged')
@@ -247,7 +253,7 @@ function guide(){
   show('guide','Field guide',items.map(([a,c])=>'<details><summary>'+a+'</summary><p>'+c+'</p></details>').join('')+'<h3>Practice workbenches</h3>'+links(),true)
 }
 function help(){
-  show('help','Using ServiceTech',`<h3>1. Inspect the system</h3><p>Tap orange points to examine parts, switch locations below the equipment or open 3D to orbit and remove panels. Drag to pan a zoomed photo. Use Esc to leave focus view.</p>
+  show('help','Using ServiceTech',`<h3>1. Inspect the system</h3><p>Enable the speaker for equipment sound. Orange trails show simulated warm air leaving the outdoor fan. Inspect the fan to see estimated exhaust temperature or drag the amp clamp over an individual wire. Tap orange points to examine parts, switch locations below the equipment or open 3D to orbit and remove panels. Drag to pan a zoomed photo. Use Esc to leave focus view.</p>
   <h3>2. Log measurements</h3><p>Use the tools to test the virtual system. Each instrument uses sensors at its labeled location. Log evidence from at least two checks. For electrical resistance or capacitance, isolate power first.</p>
   <h3>3. Diagnose, repair and verify</h3><p>Submit a fault and matching repair, restore demand and capture fresh readings. A perfect score is 100. Incorrect decisions cost 12 points, unsafe test attempts cost 8 and coaching costs 3 per response. Work saves in this browser.</p>
   <p>Assessments use a running 15-minute clock, including time spent away. This training score is not a trade certification.</p>${b('guide','Browse field guide','book-open','wide secondary')}`)
@@ -372,7 +378,7 @@ function action(cmd){
   const [a,v]=cmd.split(':')
   switch(a){
     case 'sim':close();clearView();place=home();render();break
-    case 'sound':sound=!sound;write('audio',sound?'on':'off');header();notify(sound?'Interface sounds on':'Interface sounds off');break
+    case 'sound':sound=!sound;write('audio',sound?'on':'off');header();machinery(sound,place,plant(s));notify(sound?'Equipment audio on':'Sound off');break
     case 'drill':drill(Number(v));break
     case 'answer':drill(...v.split('-').map(Number));break
     case 'guide':guide();break
@@ -436,6 +442,7 @@ document.addEventListener('click',e=>{
   if(!cmd)return
   if(s.exam&&!closed()&&!timeLeft(s)){finish(false);return}
   action(cmd);tick()
+  if(sound)machinery(true,place,plant(s))
 })
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!modal.open){if(peek)hidePeek();else if(full)action('full')}
