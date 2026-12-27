@@ -1,5 +1,5 @@
-const CACHE='servicetech-v5.1.0';
-const ASSETS=['./controls.html',...['live.js','mark.svg','in.webp','out.webp','main.js','style.css','tools.js','plant.js','model.js','coach.js','ui.js','vendor/icons.js','vendor/three.js','vendor/OrbitControls.js','vendor/inter.woff2','vendor/mono.woff2'].map(f=>'./lab/'+f),
+const CACHE='servicetech-v5.2.0';
+const ASSETS=['./controls.html',...['maps.js','live.js','mark.svg','in.webp','out.webp','main.js','style.css','tools.js','plant.js','model.js','coach.js','ui.js','vendor/icons.js','vendor/three.js','vendor/OrbitControls.js','vendor/inter.woff2','vendor/mono.woff2'].map(f=>'./lab/'+f),
   './','./index.html','./electrical.html','./css/system.css','./js/system.js','./js/circuit.js','./library.html','./control-power.html','./images/control-power.png','./css/control-power.css','./js/control-power.js','./furnace.html','./css/furnace.css','./js/furnace.js','./js/furnace-engine.js','./images/furnace-cabinet.png','./css/bay.css','./js/bay.js','./js/bay-engine.js','./js/bay-art.js','./css/style.css','./js/app.js','./js/engine.js','./js/diagrams.js','./manifest.webmanifest','./icons/icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('servicetech-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));

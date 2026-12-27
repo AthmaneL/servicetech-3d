@@ -60,17 +60,3 @@ export function temp(s){
     ${p.blower?record('split'):'<p>Waiting for blower.</p>'}
     ${!heatCall(s.id)?'<h3>Liquid line drier</h3><p>Inlet → outlet · '+p.values.lines+'</p><p>Expected drop below 2°F.</p>'+(p.running?record('lines'):''):''}`
 }
-export function wiring(s){
-  const p=plant(s)
-  return `<div class="schematic"><svg viewBox="0 0 320 360" fill="none" stroke="currentColor" stroke-width="2">
-    <g stroke="${s.power?'#ff975d':'#666'}"><path d="M32 38H102M145 38H286M32 38V172M286 38V172M32 106H106M144 106H200M240 106H286M32 172H106M144 172H200M240 172H286"/>
-    <path d="M106 106l38 ${p.cool?0:-20}M106 172l38 ${p.heating?0:-20}"/>
-    <circle cx="220" cy="106" r="20"/><circle cx="220" cy="172" r="20"/>
-    <path d="M102 38q5 -20 11 0t11 0t11 0t10 0"/></g>
-    <g stroke="${p.closed?'#ff975d':'#666'}"><path d="M32 236V248h74l38 ${p.closed?0:-20}M144 248h56M240 248h46V236M164 248v60h36M240 308h46V248"/><circle cx="220" cy="248" r="20"/><circle cx="220" cy="308" r="20"/></g>
-    <rect x="13" y="206" width="296" height="12" fill="#191d22" stroke="none"/>
-    <g stroke="none" fill="#fff" text-anchor="middle" font-size="13"><text x="32" y="24">R</text><text x="286" y="24">C</text><text x="126" y="19">24 VAC</text><text x="125" y="78">Y</text><text x="125" y="144">W</text><text x="220" y="110">K1</text><text x="220" y="176">IFC</text><text x="32" y="233">L1</text><text x="286" y="233">L2</text><text x="124" y="222">K1</text><text x="220" y="252">CP</text><text x="220" y="312">FM</text><text x="160" y="350">240 VAC · outdoor loads</text></g></svg></div>
-    <div class="seg">${b('schematic:Off','Off','',s.mode==='Off'?'on':'')}${b('schematic:Run',heatCall(s.id)?'Request heat':'Request cooling','',p.call?'on':'')}</div>
-    <p>Functional schematic · K1 contactor, IFC furnace control, CP compressor, FM fan. Contacts follow current demand and relay state. Safeties, transformer primary and start circuits omitted.</p>
-    ${b('tool:meter','Open multimeter','zap','wide secondary')}`
-}

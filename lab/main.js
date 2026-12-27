@@ -1,8 +1,9 @@
+import {wiring,mapState,selectMap,route} from './maps.js'
 import {animate,machinery,bindClamp,discharge} from './live.js'
 import {ids,cases,heatCall,start,plant,measured,names,isolated,sample,missing,score,timeLeft} from './plant.js'
 import {coach,debrief,localFeedback} from './coach.js'
 import {b,ib,icon,row,clock,esc,$} from './ui.js'
-import {air,temp,wiring,gauges,meter,record} from './tools.js'
+import {air,temp,gauges,meter,record} from './tools.js'
 
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('st5-'+key))||fallback}catch{return fallback}}
 function write(key,item){try{localStorage.setItem('st5-'+key,JSON.stringify(item))}catch{notify('Browser storage unavailable. Export your report before leaving.')}}
@@ -11,7 +12,7 @@ if(!ids.includes(s.id))s=start()
 const home=()=>heatCall(s.id)?'in':'out'
 const tools={
   inspect:['scan-search','Inspect'],meter:['zap','Multimeter'],gauges:['gauge','Gauges'],air:['wind','Airflow'],
-  temp:['thermometer','Temperature'],wiring:['network','Wiring']
+  temp:['thermometer','Temperature'],wiring:['network','Schematics']
 }
 const places={out:['fan','Outdoor unit'],in:['house','Indoor unit'],stat:['thermometer','Thermostat']}
 const parts={
@@ -168,7 +169,7 @@ function instrument(id){
   hidePeek();tool=id;rail()
   if(id==='inspect'){close();points=true;scene();return}
   const content={meter:()=>meter(s,m),air:()=>air(s),temp:()=>temp(s),gauges:()=>gauges(s,connections),wiring:()=>wiring(s)}
-  show(id,icon(tools[id][0])+({meter:'Digital multimeter',gauges:'Digital manifold',temp:'Temperature probes',air:'Airflow & pressure',wiring:'Wiring diagram'})[id],content[id]())
+  show(id,icon(tools[id][0])+({meter:'Digital multimeter',gauges:'Digital manifold',temp:'Temperature probes',air:'Airflow & pressure',wiring:'System schematics'})[id],content[id]()+(id==='wiring'?'':b('tool:wiring','System schematics','network','secondary wide')))
   if(id==='meter')bindClamp(plant(s),record)
 }
 function save(key){
@@ -253,7 +254,7 @@ function guide(){
   show('guide','Field guide',items.map(([a,c])=>'<details><summary>'+a+'</summary><p>'+c+'</p></details>').join('')+'<h3>Practice workbenches</h3>'+links(),true)
 }
 function help(){
-  show('help','Using ServiceTech',`<h3>1. Inspect the system</h3><p>Enable the speaker for equipment sound. Orange trails show simulated warm air leaving the outdoor fan. Inspect the fan to see estimated exhaust temperature or drag the amp clamp over an individual wire. Tap orange points to examine parts, switch locations below the equipment or open 3D to orbit and remove panels. Drag to pan a zoomed photo. Use Esc to leave focus view.</p>
+  show('help','Using ServiceTech',`<h3>1. Inspect the system</h3><p>Enable the speaker for equipment sound. Orange trails show simulated warm air leaving the outdoor fan. Inspect the fan to see estimated exhaust temperature or drag the amp clamp over an individual wire. Open Schematics and select a labeled point to see the test location, normal reading and instrument. Tap orange points to examine parts, switch locations below the equipment or open 3D to orbit and remove panels. Drag to pan a zoomed photo. Use Esc to leave focus view.</p>
   <h3>2. Log measurements</h3><p>Use the tools to test the virtual system. Each instrument uses sensors at its labeled location. Log evidence from at least two checks. For electrical resistance or capacitance, isolate power first.</p>
   <h3>3. Diagnose, repair and verify</h3><p>Submit a fault and matching repair, restore demand and capture fresh readings. A perfect score is 100. Incorrect decisions cost 12 points, unsafe test attempts cost 8 and coaching costs 3 per response. Work saves in this browser.</p>
   <p>Assessments use a running 15-minute clock, including time spent away. This training score is not a trade certification.</p>${b('guide','Browse field guide','book-open','wide secondary')}`)
@@ -398,6 +399,15 @@ function action(cmd){
     case 'plus':scale(1.25);break
     case 'minus':scale(.8);break
     case 'reset':if(three)three.reset();else{dx=dy=0;zoom=1;fit()}break
+    case 'map':selectMap(v);instrument('wiring');break
+    case 'point':mapState.key=v;instrument('wiring');break
+    case 'trace':{
+      const test=route(v)
+      if(test.mode){m={mode:test.mode,points:test.points,active:0};instrument('meter')}
+      else if(test.tool==='sequence')sequence()
+      else instrument(test.tool)
+      break
+    }
     case 'schematic':{
       const was=plant(s).call
       s.mode=v==='Off'?'Off':heatCall(s.id)?'Heat':'Cool'

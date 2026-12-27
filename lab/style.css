@@ -292,3 +292,10 @@ body.focus #stage{height:calc(100dvh - 70px)}
 #tools button:nth-of-type(2){flex:1.12}
 #tools .power{flex:.87}
 }
+.map{position:relative;aspect-ratio:320/250;background:#0e1319;border-radius:12px;margin:12px 0}
+.map svg{width:100%;stroke:#91a4b6;stroke-width:2;fill:#0e1319}
+.map text{stroke:none;fill:#d6e1ea;font:11px Plex;text-anchor:middle}
+.mapPin{position:absolute;transform:translate(-50%,-50%);background:#253344;border:1px solid #7894ad;color:#e4f1ff;font:500 clamp(11px,3vw,13px) Plex;padding:7px 10px;white-space:nowrap}
+.map .mapPin:hover,.map .picked{background:#58321e;color:#ffb480;border-color:var(--hot)}
+.bank h3{margin-top:8px}
+.bank strong{color:var(--green)}
