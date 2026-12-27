@@ -190,6 +190,7 @@ function calls(){
   show('calls','Service calls',`<div class="dispatch"><div><small>Assessment</small><h3>Take a blind call</h3><p>15 minutes · random conditions · no coaching</p></div>${b('new:exam','Start assessment','shuffle','primary')}</div>
     <h3>Practice calls</h3>
     <div class="grid">${ids.map(id=>`<button class="call" data-act="new:${id}">${icon(heatCall(id)?'flame':'snowflake')}<div><small>#${number(id)} · ${heatCall(id)?'Heating':'Cooling'}</small><b>${cases[id][0]}</b></div>${icon(journal.some(j=>j.id===id&&j.phase==='complete')?'circle-check':'chevron-right',17)}</button>`).join('')}</div>
+    ${s.exam&&!closed()?'':b('drill:0','Callback clinic · 4 quick cases','graduation-cap','secondary wide')}
     <h3>Specialty workbenches</h3>${links()}`,true)
 }
 function links(){
@@ -201,6 +202,39 @@ function begin(id){
   place=home();clearView();connections=[];points=true;m={mode:'VAC',points:[],active:0}
   full=false;document.body.classList.remove('focus');close();render()
 }
+const drills=[
+  ['Cold room over a garage','The hallway holds 70°F. The room over the garage stays at 64°F. Furnace rise is normal. A supply takeoff has a visible gap.',
+    ['Increase furnace capacity','Compare room airflow and check duct leakage','Order duct cleaning first'],1,
+    'Measure delivery at the affected register and compare it with design airflow. Check the return path and quantify leakage. A gap is a clue. Insulation and room heat loss still matter.',
+    'Heating Help · homeowner discussion','https://forum.heatinghelp.com/discussion/205557/panned-joist-return-and-leaky-supply-ducts-in-a-1958-split-level'],
+  ['Water after maintenance','The unit cools again after maintenance. The drain pan is dry now, but the work order has no drainage test. What would prove the complaint is resolved?',
+    ['Verify free flow at the outlet and check for leaks','Record the supply temperature','Photograph the empty pan'],0,
+    'A dry pan is a snapshot. Confirm the complete drain path handles water without backup or leakage and document the result. A cooling split cannot verify drainage.',
+    'HVAC School · callback prevention video notes','https://www.hvacrschool.com/videos/how-to-reduce-callbacks-drains-coils-pm-repairs/'],
+  ['Cold coil, warm rooms','A three-ton system delivers 720 CFM instead of 1,200. Filter pressure drop is 0.58 in. w.c. and suction pressure is low. What comes first?',
+    ['Assume the system needs refrigerant','Replace the TXV','Investigate the filter and restore airflow'],2,
+    'The blower is delivering just 60% of design airflow. A reduced heat load can lower evaporating pressure. Verify airflow after correction, then reassess the refrigerant circuit under stable conditions.',
+    'ENERGY STAR · maintenance checklist','https://www.energystar.gov/saveathome/heating-cooling/maintenance-checklist'],
+  ['Fan stopped after service','The outdoor fan ran before a maintenance visit. Its capacitor tested within tolerance. Now the fan will not start. What is the most useful first review?',
+    ['Review the isolated service connections against the diagram','Replace the motor immediately','Change the thermostat schedule'],0,
+    'Check what changed during service. A passing component test does not prove that the circuit was restored. The electrical safety bay lets you practice isolated inspection, reassembly and a running current check.',
+    'HVAC School · callback prevention video notes','https://www.hvacrschool.com/videos/how-to-reduce-callbacks-drains-coils-pm-repairs/']
+]
+let round=[]
+function drill(i,answer){
+  if(s.exam&&!closed())return
+  if(i===0&&answer===undefined)round=[]
+  const [title,text,options,right,why,source,url]=drills[i]
+  const done=answer!==undefined
+  if(done)round[i]=answer===right
+  show('drill','Callback clinic',`<small>Case ${i+1} of ${drills.length} · ${round.filter(Boolean).length} correct</small>
+    <h3>${title}</h3><p>${text}</p>
+    ${options.map((o,j)=>b('answer:'+i+'-'+j,o,done&&j===right?'circle-check':answer===j?'x':'circle-dashed','option wide '+(done&&j===right?'selected':''),done?'disabled':'')).join('')}
+    ${done?`<h3>${answer===right?'Correct':'Review the evidence'}</h3><p>${why}</p>
+    <a href="${url}" target="_blank" rel="noopener noreferrer" class="link">${source} ${icon('arrow-up-right',16)}</a>
+    ${b('drill:'+((i+1)%drills.length),i===drills.length-1?'Practice again':'Next case','arrow-right','primary wide')}`:''}`)
+}
+
 function guide(){
   const items=[
     ['Equipment','3 ton split AC with TXV metering, 240 VAC outdoor feed, 24 VAC controls and a gas furnace. This is a virtual training fixture. The photo is a reference view. Use the inspection results for current condition.'],
@@ -339,6 +373,8 @@ function action(cmd){
   switch(a){
     case 'sim':close();clearView();place=home();render();break
     case 'sound':sound=!sound;write('audio',sound?'on':'off');header();notify(sound?'Interface sounds on':'Interface sounds off');break
+    case 'drill':drill(Number(v));break
+    case 'answer':drill(...v.split('-').map(Number));break
     case 'guide':guide();break
     case 'help':help();break
     case 'calls':calls();break
