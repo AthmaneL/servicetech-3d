@@ -42,7 +42,7 @@ export function build(root,location,inspect){
   }
   const plate=part(null,0,0,1)
   const base=part(null,0,-.22,0)
-  let rotor,burner
+  let rotor,burner,inducer,inducing=false,forceMotion=false
   if(!indoor){
     box(base,0x777b82,0,-1.12,0,2.57,.14,2.57)
     box(base,frame,0,-.94,0,2.06,.12,2.06)
@@ -158,6 +158,11 @@ export function build(root,location,inspect){
     cylinder(heat,brass,0,.8,.38,.046,1.2,0,0,pi/2)
     box(heat,metal,.285,.736,.382,.29,.265,.24)
     const draft=part('draft',.47,0,.71)
+    inducer=new T.Group();inducer.position.set(-.216,.33,.437);draft.add(inducer)
+    for(let k=0;k<10;k++){
+      const a=k*Math.PI/5
+      box(inducer,metal,.135*Math.cos(a),.135*Math.sin(a),0,.18,.032,.01,0,0,a+.35)
+    }
     cylinder(draft,black,-.216,.33,.24,.344,.39,pi/2)
     for(let i=0;i<6;i++)ring(draft,frame,-.216,.33,.452,.046+i*.043,.011)
     cylinder(draft,black,.399,.264,.38,.148,.134,pi/2)
@@ -185,8 +190,8 @@ export function build(root,location,inspect){
   const observer=new ResizeObserver(resize);observer.observe(root)
   function draw(now){
     frameId=requestAnimationFrame(draw)
-    const spin=active&&!reduced&&!software
-    if((!dirty && t===goal && !spin)||now-prev<32)return
+    const spin=(active||inducing)&&(forceMotion||(!reduced&&!software))
+    if((!dirty && t===goal && !spin)||now-prev<(software?190:32))return
     dirty=false
     const dt=Math.min((now-prev)/1000,.1);prev=now
     const old=t
@@ -196,7 +201,8 @@ export function build(root,location,inspect){
       for(const g of parts)g.position.copy(g.userData.offset).multiplyScalar(t)
       camera.position.sub(controls.target).multiplyScalar((1+t*.4)/(1+old*.4)).add(controls.target)
     }
-    if(spin)rotor.rotation[indoor?'x':'y']+=dt*4
+    if(spin&&inducing)inducer.rotation.z+=dt*3
+    if(spin&&active)rotor.rotation[indoor?'x':'y']+=dt*4
     renderer.render(scene,camera)
   }
   frameId=requestAnimationFrame(draw)
@@ -211,7 +217,7 @@ export function build(root,location,inspect){
     if(hit?.userData.key)inspect(hit.userData.key)
   }
   return {
-    update(p){invalidate();active=indoor?p.blower:p.running;if(burner)burner.visible=p.burning},
+    update(p,force){invalidate();forceMotion=force;inducing=indoor&&p.heating;active=indoor?p.blower:p.running;if(burner)burner.visible=p.burning},
     scale(k){camera.position.sub(controls.target).divideScalar(k).add(controls.target);controls.update()},
     cover(){invalidate();plate.visible=!plate.visible},
     explode(){exploded=!exploded;goal=+exploded;if(exploded)plate.visible=false},

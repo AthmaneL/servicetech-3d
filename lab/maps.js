@@ -2,6 +2,10 @@ import {plant,heatCall,pairs,isolated,names} from './plant.js'
 import {b} from './ui.js'
 
 const checks={
+ source:['Transformer','25.6 VAC powered','Measure X1 to common upstream of the float.'],
+ float:['Drain safety','Closed ≈ 0 VAC · open ≈ 25.6 VAC','Check across X1 and R, then inspect the pan. Never bypass a water safety.'],
+ green:['G fan input','25.6 VAC on fan request','Select the board to request G independently of cooling.'],
+ blowerCap:['PSC blower','10 µF ±6% isolated','Measure B1–B2 separately from the outdoor capacitor.'],
  control:['Furnace board','25.6 VAC with power on','Start at the source. If R–C is dead, troubleshoot control power before tracing a request.'],
  demand:['Furnace board','25.6 VAC on cooling demand','Compare Y–C here with A1–A2 outdoors during the same call. Cycle demand to catch an intermittent drop.'],
  heat:['Furnace board','25.6 VAC on heat demand','W confirms the call. It cannot prove ignition. Follow the heat sequence next.'],
@@ -22,7 +26,7 @@ const checks={
  lines:['Across liquid drier','Temperature loss below 2°F','Check upstream and downstream temperatures for a localized drop.','temp']
 }
 export const mapState={page:'control',key:'control'}
-const groups={control:['24 V','control','demand','coilV','ohm','heat'],power:['240 V','line','load','amps','fanA','cap','herm'],heat:['Heat','heat','draft','hsi','sequence','split'],flow:['Flow','air','split','gauges','lines']}
+const groups={feed:['R/G','source','float','control','green','blowerCap'],control:['24 V','control','demand','coilV','ohm','heat'],power:['240 V','line','load','amps','fanA','cap','herm'],heat:['Heat','heat','draft','hsi','sequence','split'],flow:['Flow','air','split','gauges','lines']}
 export function selectMap(page){mapState.page=page;mapState.key=groups[page][1]}
 export function route(key){
  const mode=Object.keys(pairs).find(m=>pairs[m][key])
@@ -34,6 +38,14 @@ export function wiring(s){
  const pin=(x,y,k,label)=>`<button class="mapPin ${key===k?'picked':''}" data-act="point:${k}" style="left:${x/3.2}%;top:${y/2.5}%" aria-pressed="${key===k}">${label}</button>`
  const sw=(x,y,on)=>`<path d="M${x} ${y} l32 ${on?0:-19}"/><circle cx="${x}" cy="${y}" r="3"/><circle cx="${x+32}" cy="${y}" r="3"/>`
  const maps={
+ feed:[`<path d="M42 40H106M138 40H260V112H190"/>
+ ${sw(106,40,p.fault!=='drain')}
+ <text x="132" y="14">FLOAT</text><text x="42" y="88">FAN RELAY</text>
+ <text x="198" y="103">THERMOSTAT</text>
+ <path d="M42 112H154" stroke-dasharray="4 4"/>`,
+ pin(44,40,'source','X1–C')+pin(130,67,'float','X1–R')+pin(257,40,'control','R–C')+pin(187,112,'green','G–C')+pin(144,211,'blowerCap','B1–B2 µF'),
+ 'R feed path · transformer X1 → float → R. G requests the PSC blower. C is the measurement reference. B1–B2 is a separate isolated capacitor test.'],
+
  control:[`<path d="M22 211V30H133q6 -21 12 0t12 0t12 0t12 0H298V211 M22 108H49M81 108H212 M258 108H298 M22 211H49M81 211H298"/>
  ${sw(49,108,p.cool)}${sw(49,211,p.heating)}
  <circle cx="235" cy="108" r="23"/><path d="M235 131V151" stroke-dasharray="3 4"/>
@@ -41,7 +53,7 @@ export function wiring(s){
  <text x="22" y="19">R</text><text x="298" y="19">C</text><text x="151" y="17">24 V</text>
  <rect x="213" y="196" width="48" height="30"/><text x="237" y="215">IFC</text>`,
  pin(83,30,'control','R–C')+pin(132,108,'demand','Y–C')+pin(235,61,'coilV','A1–A2')+pin(235,158,'ohm','K1 Ω')+pin(132,211,'heat','W–C'),
- 'R feeds the thermostat. C is common. K1 is the outdoor contactor coil. IFC is the furnace controller.'],
+ 'X1 feeds R through the drain float. See R/G. R feeds the thermostat. C is common. K1 is the outdoor contactor coil. IFC is the furnace controller.'],
  power:[`<path d="M42 20H121 M199 20H278 M42 20V49 M42 81V178H278V81 M278 49V20 M42 123H278" />
  <g transform="translate(42 49) rotate(90)">${sw(0,0,p.closed)}</g><g transform="translate(278 49) rotate(90)">${sw(0,0,p.closed)}</g>
  <path d="M42 65H278" stroke-dasharray="3 6"/><text x="160" y="53">K1</text>

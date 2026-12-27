@@ -1,3 +1,4 @@
+import {bench,motors} from './bench.js'
 import {wiring,mapState,selectMap,route} from './maps.js'
 import {animate,machinery,bindClamp,discharge} from './live.js'
 import {ids,cases,heatCall,start,plant,measured,names,isolated,sample,missing,score,timeLeft} from './plant.js'
@@ -7,9 +8,9 @@ import {air,temp,gauges,meter,record} from './tools.js'
 
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('st5-'+key))||fallback}catch{return fallback}}
 function write(key,item){try{localStorage.setItem('st5-'+key,JSON.stringify(item))}catch{notify('Browser storage unavailable. Export your report before leaving.')}}
-let s=read('job',start()), journal=read('journal',[]), sound=read('audio','off')==='on'
+let s=read('job',start()), journal=read('journal',[]), sound=false
 if(!ids.includes(s.id))s=start()
-const home=()=>heatCall(s.id)?'in':'out'
+const home=()=>heatCall(s.id)||['drain','blower'].includes(s.id)?'in':'out'
 const tools={
   inspect:['scan-search','Inspect'],meter:['zap','Multimeter'],gauges:['gauge','Gauges'],air:['wind','Airflow'],
   temp:['thermometer','Temperature'],wiring:['network','Schematics']
@@ -17,7 +18,7 @@ const tools={
 const places={out:['fan','Outdoor unit'],in:['house','Indoor unit'],stat:['thermometer','Thermostat']}
 const parts={
   out:{fan:[51,20,'Condenser fan'],coil:[40,55,'Condenser coil'],cap:[61.5,40,'Run capacitor'],contact:[65,46,'Contactor'],ports:[63,65,'Service ports'],disconnect:[79,28,'Disconnect']},
-  in:{filter:[32,59,'Return filter'],sequence:[52,31,'Burner assembly'],draft:[58,45,'Draft switch'],board:[51,56,'Control board'],vent:[51,72,'Blower'],evap:[57,18,'Evaporator coil']}
+  in:{pan:[60,24,'Drain safety'],inducer:[47.8,43.8,'Inducer'],filter:[32,59,'Return filter'],sequence:[52,31,'Burner assembly'],draft:[58,45,'Draft switch'],board:[51,56,'Control board'],vent:[55,77,'Blower'],evap:[57,18,'Evaporator coil']}
 }
 let place=home(),tool='inspect',zoom=1,dx=0,dy=0,points=true,full=false,three=null,loading=0
 let m={mode:'VAC',points:[],active:0},connections=[],panel='',peek='',timer,ctx
@@ -50,8 +51,12 @@ function rail(){
 }
 function meterReset(){m.points=[];m.active=0}
 function status(){
+  if(!$('runLab'))$('stage').insertAdjacentHTML('beforeend','<div id="runLab"></div>')
+  $('runLab').style.display=place==='stat'?'none':'flex'
+  $('runLab').innerHTML=b('runAudio',sound?'Mute':'Start sound & motion',sound?'volume-2':'volume-x')+b('ampQuick','Amps','zap')
+
   const p=plant(s)
-  $('status').innerHTML=`<div class="glass badge"><i class="dot ${s.power?'':'off'}"></i>${s.power?p.call?'System on':'Standby':'Isolated'}</div><div class="glass badge">${icon(heatCall(s.id)?'flame':'sun',17)}${s.outside}°F outside</div>`
+  $('status').innerHTML=`<div class="glass badge"><i class="dot ${s.power?'':'off'}"></i>${s.power?!p.board?'No R power':p.call?'System on':'Standby':'Isolated'}</div><div class="glass badge">${icon(heatCall(s.id)?'flame':'sun',17)}${s.outside}°F outside</div>`
   $('places').innerHTML=Object.entries(places).map(([id,[ic,label]])=>b('place:'+id,label,ic,place===id?'on':'','aria-pressed="'+(id===place)+'"')).join('')
   $('viewport').innerHTML=(place==='stat'?'':`
     ${b('three',three?'Photo':'3D',three?'image':'box','glass view3d')}
@@ -73,6 +78,7 @@ function fit(){
 new ResizeObserver(fit).observe($('scene'))
 function thermostat(){
   const p=plant(s)
+  if(!p.board)return '<div class="stat"><small>ServiceTech / T1</small><div class="display" style="height:170px"></div><p>Display blank · no battery backup</p></div>'
   return `<div class="stat"><small>ServiceTech / T1</small><div class="display"><span>Room</span><strong>${s.inside}°</strong><span>${s.power?p.call?s.mode+' demand':'Standby':'Offline'}</span></div>
     <div class="set">${ib('set:-1','minus','Lower setpoint')}<b>Set to ${s.target}°F</b>${ib('set:1','plus','Raise setpoint')}</div>
     <div class="seg">${['Off','Cool','Heat'].map(t=>b('hvac:'+t,t,'',t===s.mode?'on':'',t!=='Off'&&t!==(heatCall(s.id)?'Heat':'Cool')?'disabled':'')).join('')}</div>
@@ -81,12 +87,13 @@ function thermostat(){
 function scene(){
   machinery(sound,place,plant(s))
   status()
-  if(three){three.update(plant(s));return}
+  if(three){three.update(plant(s),sound);return}
   $('scene').className=place
   $('scene').innerHTML=place==='stat'?thermostat():`<div id="photo"><img draggable="false" src="lab/${place}.webp" alt="${places[place][1]} with service panel removed">
     ${points?Object.entries(parts[place]).map(([key,[x,y,label]])=>`<button class="spot" style="left:${x}%;top:${y}%" data-act="part:${key}" aria-label="${label}"><span>${label}</span></button>`).join(''):''}</div>`
   fit()
-  animate(place==='out'?$('photo'):null,plant(s))
+  animate(place==='out'?$('photo'):null,plant(s),sound)
+  if(place==='in')motors($('photo'),plant(s),sound)
 }
 function clearView(){
   loading++
@@ -106,9 +113,12 @@ async function model(){
 }
 function hidePeek(){peek='';$('peek').hidden=true;$('peek').innerHTML=''}
 function part(key){
+  if(key==='contact'||key==='board'){hidePeek();bench(key,s,show);return}
   const p=plant(s)
   const d=discharge(s,p)
   const detail={
+    pan:[p.values.pan,record('pan')+b('part:board','Test float circuit','zap','wide secondary')],
+    inducer:[p.heating?'Inducer running':'Inducer idle',b('tool:air','Draft pressure','wind','primary')],
     fan:[p.values.fan+(d?' · '+d.cfm+' CFM · estimated exhaust '+d.temp+'°F (+'+d.rise+'°F)':''),record('fan')+b('test:A','Clamp current','zap','secondary wide')],coil:[p.values.coil,record('coil')],
     cap:['Dual run · 45/5 µF ±6%. Check the fan section between COM and FAN with power isolated.',b('test:µF','Test capacitance','zap','primary')],
     contact:[p.closed?'Contacts pulled in.':'Contacts open.',b('test:VAC','Test voltage','zap','primary')],
@@ -117,7 +127,7 @@ function part(key){
     filter:[p.values.filter,record('filter')],sequence:[p.stage,b('sequence','Replay sequence','play','primary')],
     draft:['Switch setpoint −0.90 in. w.c.',b('tool:air','Check draft','wind','primary')],
     board:['24 VAC control · R, C, Y, W',b('test:VAC','Open meter','zap','primary')],
-    vent:[p.values.vent,b('tool:air','Airflow survey','wind','primary')],
+    vent:[p.values.vent,record('vent')+b('test:µF','Blower capacitor · B1–B2','zap','secondary wide')+b('tool:air','Airflow survey','wind','wide secondary')],
     evap:['TXV metering · 36,000 BTU/h nominal',b('tool:temp','Check temperature','thermometer','primary')]
   }[key]
   if(!detail||!parts[place]?.[key])return
@@ -178,7 +188,7 @@ function save(key){
   if(isolated(key)&&s.power){s.blocks++;persist();return}
   const n=sample(s,key)
   if(key==='gauges')n.value+=' · Lines '+p.cycle.suction+' / '+p.cycle.liquid+' °F'
-  if(key==='fan'&&p.running)n.value+=' · Exhaust '+discharge(s,p).temp+' °F'
+  if(key==='fan'&&discharge(s,p))n.value+=' · Exhaust '+discharge(s,p).temp+' °F'
   const dup=s.notes.some(x=>x.key===key&&x.phase===s.phase&&x.value===n.value&&x.state===n.state)
   if(!dup){s.notes.push(n);persist();work()}
   close();hidePeek();notify(dup?'Already in field notes':names[key]+' logged')
@@ -244,7 +254,7 @@ function drill(i,answer){
 
 function guide(){
   const items=[
-    ['Equipment','3 ton split AC with TXV metering, 240 VAC outdoor feed, 24 VAC controls and a gas furnace. This is a virtual training fixture. The photo is a reference view. Use the inspection results for current condition.'],
+    ['Equipment','R feed · transformer X1 → normally closed drain float → board R. C common, G fan, Y cooling, W heat. Tap the contactor or board for direct probe placement. 3 ton split AC with TXV metering, 240 VAC outdoor feed, 24 VAC controls and a gas furnace. This is a virtual training fixture. The photo is a reference view. Use the inspection results for current condition.'],
     ['Refrigeration','At rated airflow, target 8–12°F superheat and 8–12°F subcooling for this fixture. Superheat = suction line minus evaporating saturation. Subcooling = condensing saturation minus liquid line. Low charge and liquid restrictions can both starve the evaporator. Check for temperature loss above 2°F across the drier.'],
     ['Air distribution','1,200 CFM nominal. Total external static = supply minus return. Expect ≤0.50 in. w.c. total and under 0.15 across the filter. Cooling split 16–22°F and furnace rise 35–55°F. High split can indicate low airflow.'],
     ['Electrical','L1–L2 supply and T1–T2 closed output 240 VAC. R–C controls 25.6 VAC. Y–C on cooling, W–C on heat. A1–A2 coil pickup ≥20 VAC, isolated resistance 15–20 Ω. Dual capacitor COM–FAN 5 µF and COM–HERM 45 µF ±6%.'],
@@ -379,7 +389,10 @@ function action(cmd){
   const [a,v]=cmd.split(':')
   switch(a){
     case 'sim':close();clearView();place=home();render();break
-    case 'sound':sound=!sound;write('audio',sound?'on':'off');header();machinery(sound,place,plant(s));notify(sound?'Equipment audio on':'Sound off');break
+    case 'fanOn':s.fanOn=!s.fanOn;render();part('board');break
+    case 'clamp':m.indoor=v==='in';m.mode='A';meterReset();instrument('meter');break
+    case 'ampQuick':action('clamp:'+place);break
+    case 'runAudio':case 'sound':sound=!sound;header();scene();machinery(sound,place,plant(s));notify(sound?'Equipment audio on':'Sound off');break
     case 'drill':drill(Number(v));break
     case 'answer':drill(...v.split('-').map(Number));break
     case 'guide':guide();break
@@ -424,7 +437,7 @@ function action(cmd){
     }
     case 'power':isolation();break
     case 'toggle':s.power=!s.power;meterReset();close();render();notify(s.power?'System restored':'Isolation complete · zero energy verified');break
-    case 'test':case 'mode':m.mode=v;meterReset();instrument('meter');break
+    case 'test':case 'mode':m.indoor=place==='in';m.mode=v;meterReset();instrument('meter');break
     case 'lead':m.active=Number(v);instrument('meter');break
     case 'pin':probe(v);break
     case 'hose':connections=connections.includes(v)?connections.filter(x=>x!==v):[...connections,v];instrument('gauges');break
@@ -477,4 +490,6 @@ $('scene').addEventListener('wheel',e=>{
   e.preventDefault();scale(e.deltaY>0?.91:1.1)
 },{passive:false})
 render()
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{})
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
+}

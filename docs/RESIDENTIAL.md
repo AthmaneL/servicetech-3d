@@ -51,3 +51,12 @@ Current work and the latest 100 finished attempts are kept in local browser stor
 Use a static HTTP server. Service workers require localhost or HTTPS. Wait for the first successful cache installation before going offline. Three.js requires WebGL 2. Software rendering and reduced motion skip continuous fan animation. Photo inspection and the diagnostic workflow remain available without 3D. The main app serves its own libraries and fonts. GitHub Pages deployment is manual.
 
 Before using this as commercial training material, have an HVAC instructor review the values, scoring and terminology, test on intended physical devices and browsers, and validate accessibility with learners.
+
+## Field instruments · version 6
+
+Tap Start sound & motion to enable synthesized motor audio and moving rotors for the session. Audio starts on a gesture. Use Amps to select indoor or outdoor, then drag the jaws or tap an individual conductor. The reference running currents for the indoor PSC motor and inducer are 4.3 and 1.2 A. The failed blower sample represents an open thermal protector after a failed start. Cooling is sampled before a sustained no-airflow condition would stop the compressor. No steady-state heat balance is shown for zero flow.
+
+Tap the two-pole contactor to access the illustrated virtual terminals. Drag or tap probes onto L1/L2, T1/T2 or A1/A2. The board has a simulated normally closed float in the transformer feed to R. Use X1–C and R–C to compare the upstream and downstream supply. G requests the blower, Y requests cooling, W requests heating and C is common. Heat blower timing is controlled by the furnace. This configuration is specific to the fixture.
+
+- Call 1052 requires the drain inspection and X1–R voltage across the safety with supply on. No bypass is simulated.
+- Call 1053 requires the blower inspection during cooling and the separate isolated B1–B2 capacitor reading. Test against 10 µF ±6%.

@@ -299,3 +299,22 @@ body.focus #stage{height:calc(100dvh - 70px)}
 .map .mapPin:hover,.map .picked{background:#58321e;color:#ffb480;border-color:var(--hot)}
 .bank h3{margin-top:8px}
 .bank strong{color:var(--green)}
+.testFace{position:relative;width:min(100%,44dvh);margin:10px auto;aspect-ratio:1;user-select:none}
+.testFace img,.testFace svg{width:100%;border-radius:12px;display:block}
+.testFace text{text-anchor:middle;font:12px Plex;fill:#fff}
+.testFace button{position:absolute;transform:translate(-50%,-50%);background:#171c23da;border:2px solid #ffac75;color:white;border-radius:50%;width:39px;height:39px;font:14px Plex}
+.testFace .cords{position:absolute;inset:0;pointer-events:none}
+.probeBar{display:flex;gap:12px}
+.probeBar button{flex:1;position:relative;background:#b03131;min-height:42px;touch-action:none;user-select:none;cursor:grab}
+.probeBar button+button{background:black}
+.probeBar button[aria-pressed=true]{outline:2px solid white}
+.benchRead{background:#c6d3ba;color:#16201b;padding:10px;border-radius:8px;font:22px Plex;text-align:right}
+.rotor{position:absolute;aspect-ratio:1;pointer-events:none;translate:-50% -50%;border-radius:50%;border:3px solid #11161c;background:radial-gradient(circle,#555 12%,#171a21 14% 24%,transparent 25%),repeating-conic-gradient(#15191e 0deg 16deg,#67727a 17deg 24deg);box-shadow:0 0 0 3px #656565}
+.rotor.blower{scale:.66 1}
+.running{animation:motorTurn 1.11s linear infinite}
+@keyframes motorTurn{to{rotate:360deg}}
+@media(prefers-reduced-motion:reduce){.rotor.running.enabled{animation:motorTurn 1.11s linear infinite!important}}
+#runLab{position:absolute;bottom:100px;left:16px;display:flex;gap:6px}
+#runLab button{background:#11161eeb;color:white;padding:10px;border:1px solid #ffffff50;font-size:12px}
+#runLab button:first-child svg{color:var(--hot)}
+@media(max-width:850px){#runLab{bottom:72px}}

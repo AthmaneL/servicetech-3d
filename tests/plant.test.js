@@ -66,3 +66,22 @@ test('coach tests an alternative against evidence without disclosing the root ca
   assert.match(coach(s,'Could it be a leak?'),/fits/)
   assert.equal(review(s).count,1)
 })
+test('float interrupts R upstream of every thermostat request',()=>{
+ const s=start('drain')
+ s.fanOn=true
+ const v=plant(s).values
+ assert.deepEqual([v.source,v.float,v.control,v.green,v.demand,v.heat],[25.6,25.6,0,0,0,0])
+ s.phase='verify'
+ s.mode='Off'
+ assert.equal(plant(s).values.green,25.6)
+ assert.equal(plant(s).values.demand,0)
+ assert.equal(plant(s).blower,true)
+})
+test('blower capacitor failure leaves outdoor unit running during the sample',()=>{
+ const p=plant(start('blower'))
+ assert.ok(p.running&&!p.blower&&p.values.amps>0)
+ assert.equal(p.values.blowerA,0)
+ assert.equal(p.values.green,25.6)
+ assert.equal(p.values.blowerCap,2.1)
+ assert.ok(Number.isFinite(p.supply))
+})

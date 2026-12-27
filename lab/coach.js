@@ -21,6 +21,10 @@ export function review(s){
   return {count:remaining.length,next:options.sort((a,b)=>gain(b)-gain(a))[0]}
 }
 const tips={
+  float:'Measure X1 to R across the float circuit. A closed switch drops almost zero volts.',
+  pan:'Inspect the indoor drain and float position.',
+  vent:'Inspect the blower while cooling is requested.',
+  blowerCap:'Isolate and measure B1–B2 on the blower capacitor. Expect 10 µF ±6%.',
   air:'Use Airflow to compare measured volume with 1,200 CFM. Check filter loss separately from total external static pressure.',
   gauges:'Use Gauges during a cooling call. High superheat can occur with both low charge and a restriction. Which one would leave more liquid upstream?',
   fan:'Inspect the outdoor fan. Can it move heat away from the coil?',
@@ -57,6 +61,7 @@ export function coach(s,q){
   let key=count>1?next:missing(s)[0]
   if(key==='gauges'&&!p.running&&p.cool)key=s.notes.some(n=>n.key==='fan'&&n.relevant)?'coilV':'fan'
   if(!key)return prefix+'You have the required evidence. Choose a fault and explain which measurements distinguish it from the alternatives.'
+  if(!p.board&&s.power)return tips.float+' '+tips.pan
   if(!p.call&&!isolated(key)) return 'Restore power and request '+(heatCall(s.id)?'heat above':'cooling below')+' room temperature at the thermostat for a valid operating sample.'
   return prefix+(count>1?count+' possible faults remain in the practice set. ':'Check the evidence that supports your conclusion. ')+tips[key]
 }
@@ -93,12 +98,12 @@ export function debrief(s){
   const cited=tests.filter(key=>{
     const n=s.notes.find(note=>note.key===key&&note.phase==='test'&&note.relevant)
     if(!n)return false
-    const words={gauges:/superheat|subcool|psig|\bsh\b|\bsc\b/,air:/cfm|static|airflow/,fan:/fan/,coil:/debris|blocked|condenser/,filter:/filter|media/,cap:/capac|µf|farad/,ohm:/resistance|winding|\bol\b/,coilV:/a1|a2|coil voltage/,demand:/y.c|board|control voltage/,hsi:/igniter|\bol\b/,draft:/draft|switch/,sequence:/ignition|sequence|flame|proof|inducer/,lines:/drier|liquid line/}
+    const words={float:/float|switch/,pan:/pan|drain/,vent:/blower|flow/,blowerCap:/capac/,gauges:/superheat|subcool|psig|\bsh\b|\bsc\b/,air:/cfm|static|airflow/,fan:/fan/,coil:/debris|blocked|condenser/,filter:/filter|media/,cap:/capac|µf|farad/,ohm:/resistance|winding|\bol\b/,coilV:/a1|a2|coil voltage/,demand:/y.c|board|control voltage/,hsi:/igniter|\bol\b/,draft:/draft|switch/,sequence:/ignition|sequence|flame|proof|inducer/,lines:/drier|liquid line/}
     return words[key].test(rationale)||n.raw.match(/\d+\.?\d*/g)?.some(v=>v.length>1&&rationale.includes(v))
   })
   const missed=tests.filter(t=>!cited.includes(t))
   const anchor=missed.length?'To strengthen your explanation, cite these checks and compare them with the target values — '+missed.map(t=>names[t]).join(', ')+'.':'Your explanation mentions both key checks. Explain why the alternative below would give a different result.'
-  const rivals={charge:'restriction',restriction:'charge',filter:'charge',coil:'filter',contact:'drop',drop:'contact',fan:'contact',draft:'igniter',igniter:'draft',heatAir:'draft'}
+  const rivals={drain:"contact",blower:"filter",charge:'restriction',restriction:'charge',filter:'charge',coil:'filter',contact:'drop',drop:'contact',fan:'contact',draft:'igniter',igniter:'draft',heatAir:'draft'}
   return anchor+' '+compare(s,rivals[s.id])
 }
 

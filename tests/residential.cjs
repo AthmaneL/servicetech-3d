@@ -23,6 +23,10 @@ const {readFileSync}=require('node:fs')
       await act('save:gauges')
     }
     const checks={
+      vent:async()=>{await act('part:vent');await act('save:vent')},
+      blowerCap:async()=>{await power();await multimeter('µF','B1','B2','blowerCap')},
+      pan:async()=>{await act('part:pan');await act('save:pan')},
+      float:async()=>{await act('part:board');await page.click('[data-terminal=X1]');await page.click('[data-terminal=R]');await act('save:float')},
       air:async()=>{await act('tool:air');await act('save:air')},
       filter:async()=>{await act('place:in');await act('part:filter');await act('save:filter')},
       fan:async()=>{await act('part:fan');await act('save:fan')},
@@ -51,7 +55,7 @@ const {readFileSync}=require('node:fs')
         await page.selectOption('#fault',{label:cases[id][3]});await page.selectOption('#fix',{label:cases[id][5]})
         await page.click('#submit button');assert.match(await page.innerText('#feedback'),/Log these/);await act('close')
       }else{await act('calls');await act('new:'+id)}
-      for(const key of cases[id][4].split(' ').reverse().sort((a,b)=>Number(['cap','ohm','hsi'].includes(a))-Number(['cap','ohm','hsi'].includes(b))))await checks[key]()
+      for(const key of cases[id][4].split(' ').reverse().sort((a,b)=>Number(['cap','ohm','hsi','blowerCap'].includes(a))-Number(['cap','ohm','hsi','blowerCap'].includes(b))))await checks[key]()
       if(id==='filter')await page.reload()
       await act('diagnose')
       await page.selectOption('#fault',{label:cases[id][3]});await page.selectOption('#fix',{label:cases[id][5]})
@@ -70,7 +74,7 @@ const {readFileSync}=require('node:fs')
       await act('close')
       console.log('PASS',id)
     }
-    await act('progress');assert.match(await page.innerText('.result'),/10\s*\/ 10/);await act('close')
+    await act('progress');assert.match(await page.innerText('.result'),/12\s*\/ 12/);await act('close')
     await act('calls');await act('new:exam')
     assert.equal(await page.locator('[data-act="coach"]').count(),0)
     await page.evaluate(()=>{const job=JSON.parse(localStorage['st5-job']);job.start-=1000000;localStorage['st5-job']=JSON.stringify(job)})

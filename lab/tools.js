@@ -6,13 +6,13 @@ export const record=(key,extra='')=>b('save:'+key,'Log reading','plus','primary 
 export const modes=Object.keys(pairs)
 export function meter(s,m){
   const {mode,points,active}=m, p=plant(s)
-  if(mode==='A')return clampBench(p,b,record)
+  if(mode==='A')return clampBench(p,b,record,m.indoor)
   const key=measured(mode,points), clamp=mode==='A'
   const invalid=!key && points.filter(Boolean).length===(clamp?1:2)
   const blocked=key&&isolated(key)&&s.power
   const display=blocked?'LOCK':invalid?'N/A':key?p.values[key]:'—'
-  const banks=mode==='VAC'?[['Outdoor contactor','L1 L2 T1 T2 A1 A2'],['Furnace board','R C Y W']]:
-    mode==='Ω'?[['Contactor coil','A1 A2'],['Cold igniter','H1 H2']]:mode==='µF'?[['Dual run capacitor','COM FAN HERM']]:[['Outdoor conductors','COMP FAN']]
+  const banks=mode==='VAC'?[['Outdoor contactor','L1 L2 T1 T2 A1 A2'],['Furnace board','R G Y W C'],['Transformer and float','X1 R C']]:
+    mode==='Ω'?[['Contactor coil','A1 A2'],['Cold igniter','H1 H2']]:mode==='µF'?[['Dual run capacitor','COM FAN HERM'],['PSC blower · 10 µF ±6%','B1 B2']]:[['Outdoor conductors','COMP FAN']]
   return `<div class="meter">
     <div class="lcd"><small>${key?names[key]:'DIGITAL MULTIMETER'}</small><div>${display} <span>${mode}</span></div></div>
     <div class="seg">${modes.map(t=>b('mode:'+t,t,'',t===mode?'on':'')).join('')}</div>
@@ -20,7 +20,7 @@ export function meter(s,m){
   </div>
   <p>${clamp?'Select a single conductor to clamp.':'Tap a lead, then a terminal, or drag the lead. The meter alternates probes.'}</p>
   ${banks.map(([label,list])=>`<div class="bank"><small>${label}</small><div>${list.split(' ').map(t=>b('pin:'+t,t,'','pin lead'+points.indexOf(t),'data-pin="'+t+'"')).join('')}</div></div>`).join('')}
-  <p>${invalid?'Unsupported pair. Use the listed test pairs.':blocked?'Live circuit. Isolate power before this test.':mode==='VAC'?'Pairs · L1–L2, T1–T2, A1–A2, R–C, Y–C, W–C':mode==='Ω'?'A1–A2 · 15–20 Ω / H1–H2 · 40–90 Ω':mode==='µF'?'COM to FAN 5 or HERM 45 µF · ±6%':'Compressor 16 RLA · fan 1.2 FLA'}</p>
+  <p>${invalid?'Unsupported pair. Use the listed test pairs.':blocked?'Live circuit. Isolate power before this test.':mode==='VAC'?'Pairs · L1–L2, T1–T2, A1–A2, X1–C, X1–R, R–C, G–C, Y–C, W–C':mode==='Ω'?'A1–A2 · 15–20 Ω / H1–H2 · 40–90 Ω':mode==='µF'?'COM to FAN 5 or HERM 45 µF · ±6%':'Compressor 16 RLA · fan 1.2 FLA'}</p>
   ${blocked?b('power','Isolate system','lock','primary wide'):key?record(key):''}`
 }
 function dial(value,max,title,color){

@@ -1,6 +1,6 @@
 // Air-side energy balance at standard density. Illustrative total capacity and PF.
 export function discharge(s,p){
-  if(!p.running)return null
+  if(!p.running||!p.flow)return null
   const cfm=p.fault==='coil'?1450:2500
   const sensible=1.08*p.flow*(s.inside-p.supply)
   const watts=240*(p.values.amps*.88+p.values.fanA*.75)
@@ -8,7 +8,7 @@ export function discharge(s,p){
   return {cfm,rise:rise.toFixed(1),temp:(s.outside+rise).toFixed(1)}
 }
 let frame
-export function animate(photo,p){
+export function animate(photo,p,force){
   cancelAnimationFrame(frame)
   if(!photo||!p.running)return
   const canvas=document.createElement('canvas')
@@ -16,7 +16,7 @@ export function animate(photo,p){
   canvas.style='position:absolute;top:0;left:0;width:100%;pointer-events:none'
   photo.append(canvas)
   const ctx=canvas.getContext('2d'),pi=Math.PI
-  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
+  const reduced=!force&&matchMedia('(prefers-reduced-motion:reduce)').matches
   let previous=-100
   function draw(now){
     if(!canvas.isConnected)return
@@ -94,10 +94,10 @@ export function machinery(enabled,place,p){
   hum.setTargetAtTime(outside&&p.closed&&!p.running?.19:0,ac.currentTime,.1)
 }
 
-export function clampBench(p,b,record){
-  const wires=[['amps','COMP',94,'#db6943'],['fanA','FAN',222,'#53b5ec']]
+export function clampBench(p,b,record,indoor){
+  const wires=indoor?[['blowerA','BLW',94,'#f09230'],['inducerA','IND',222,'#b1b7e6']]:[['amps','COMP',94,'#db6943'],['fanA','FAN',222,'#53b5ec']]
   return `<div class="seg">${['VAC','Ω','µF','A'].map(t=>b('mode:'+t,t,'',t==='A'?'on':'')).join('')}</div>
-    <p>Drag the orange jaws onto a single conductor or select a wire. Virtual test fixture only.</p>
+    <div class="seg">${b("clamp:out","Outdoor","",indoor?"":"on")}${b("clamp:in","Indoor","",indoor?"on":"")}</div><p>Drag the orange jaws onto a single conductor or select a wire. Virtual test fixture only.</p>
     <svg id="clamp" viewBox="0 0 320 300" style="touch-action:none;width:100%;max-height:43vh;background:#0c1015;border-radius:12px">
     ${wires.map(([key,name,x,c])=>`<g tabindex="0" role="button" aria-label="Clamp ${name}" data-wire="${key}" style="cursor:pointer">
       <text x="${x}" y="25" fill="white" text-anchor="middle">${name}</text>
@@ -110,17 +110,18 @@ export function clampBench(p,b,record){
       <rect x="-39" y="50" width="78" height="43" rx="4" fill="#ccdac4"/>
       <text id="amps" text-anchor="middle" y="80" font-size="23" font-family="monospace" fill="#14271d">—</text>
       <text y="115" text-anchor="middle" fill="white">A ~ RMS</text><circle cy="139" r="10" fill="#222831"/></g></svg>
-      <p>Compressor 16 RLA · fan 1.2 FLA</p>
+      <p>${indoor?"BLW · blower / IND · inducer":"Compressor 16 RLA · fan 1.2 FLA"}</p>
       <div id="capture"></div>`
 }
 export function bindClamp(p,record){
   const svg=document.getElementById('clamp')
   if(!svg)return
   const jaws=document.getElementById('jaws')
+  const [left,right]=Array.from(svg.querySelectorAll('[data-wire]'),el=>el.dataset.wire)
   let held=false,offset=0
   function position(x,y,release){
-    const key=release&&y>45&&y<233?(Math.abs(x-94)<28?'amps':Math.abs(x-222)<28?'fanA':null):null
-    if(key)x=key==='amps'?94:222
+    const key=release&&y>45&&y<233?(Math.abs(x-94)<28?left:Math.abs(x-222)<28?right:null):null
+    if(key)x=key===left?94:222
     jaws.setAttribute('transform','translate('+Math.max(48,Math.min(272,x))+' '+Math.max(46,Math.min(135,y))+')')
     document.getElementById('amps').textContent=key?p.values[key].toFixed(2):'—'
     document.getElementById('capture').innerHTML=key?record(key):''
@@ -138,7 +139,7 @@ export function bindClamp(p,record){
   svg.onpointercancel=()=>{held=false;position(158,109,false)}
   svg.onkeydown=e=>{
     if(e.target.dataset.wire&&['Enter',' '].includes(e.key)){
-      e.preventDefault();position(e.target.dataset.wire==='amps'?94:222,109,true)
+      e.preventDefault();position(e.target.dataset.wire===left?94:222,109,true)
     }
   }
 }

@@ -1,6 +1,6 @@
 # ServiceTech · Field Simulator
 
-Open the [residential lab](index.html) on an HTTP server. Inspect a split AC and gas furnace in photographic views or interactive 3D, record readings, diagnose a fault, select a simulated repair and verify performance. Ten practice calls and randomized 15-minute assessments share one installation model. The Field guide lists targets for the simulated fixture. Choose Service calls for the specialty workbenches.
+Open the [residential lab](index.html) on an HTTP server. Inspect a split AC and gas furnace in photographic views or interactive 3D, record readings, diagnose a fault, select a simulated repair and verify performance. Twelve practice calls and randomized 15-minute assessments share one installation model. The Field guide lists targets for the simulated fixture. Choose Service calls for the specialty workbenches.
 
 See [residential training notes](docs/RESIDENTIAL.md) for the model, coach, scoring, verification requirements and limitations. To run the downloaded source package locally with Python 3.10 or later, run `python3 serve.py` and visit http://localhost:3000. Static hosting needs no Python runtime.
 
@@ -51,7 +51,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-For a system Chromium installation, set `CHROMIUM_PATH=/usr/bin/chromium` when running `npm run test:e2e`. The residential suite exercises ten complete repairs, safety gating, reports, persistence, assessment expiry and both offline 3D views. The other suites cover the three hands-on service jobs, probe dragging, physical instrument controls, and the preserved lab’s equipment, all nine calls, the evidence gate, duplicate prevention, persistence/export, calculators, offline reload, and mobile overflow. Screenshots are saved in `/tmp/servicetech-desktop.png` and `/tmp/servicetech-mobile.png`.
+For a system Chromium installation, set `CHROMIUM_PATH=/usr/bin/chromium` when running `npm run test:e2e`. The residential suite exercises twelve complete repairs, safety gating, reports, persistence, assessment expiry and both offline 3D views. The other suites cover the three hands-on service jobs, probe dragging, physical instrument controls, and the preserved lab’s equipment, all nine calls, the evidence gate, duplicate prevention, persistence/export, calculators, offline reload, and mobile overflow. Screenshots are saved in `/tmp/servicetech-desktop.png` and `/tmp/servicetech-mobile.png`.
 
 ## Deploy
 
