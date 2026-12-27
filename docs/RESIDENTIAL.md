@@ -60,3 +60,9 @@ Tap the two-pole contactor to access the illustrated virtual terminals. Drag or 
 
 - Call 1052 requires the drain inspection and X1–R voltage across the safety with supply on. No bypass is simulated.
 - Call 1053 requires the blower inspection during cooling and the separate isolated B1–B2 capacitor reading. Test against 10 µF ±6%.
+
+## Refrigeration cycle and capacitor bench
+
+Schematics → Flow uses the same virtual service pressures and line temperatures as Gauges. The moving marks illustrate direction, not measured mass flow. Red represents hot discharge vapor, amber high-pressure liquid, turquoise the low-pressure mixture and blue suction vapor. The cycle stops when the compressor is off. Static pressures during equalization are not modeled.
+
+Tap the silver outdoor capacitor, run virtual isolation and discharge, then place probes between C and FAN or C and HERM. The generated illustration retains the wiring for identification even when the simulation electrically disconnects it. On this fixture alone, C is red, FAN brown and HERM blue. Terminal markings and manufacturer diagrams determine actual connections.

@@ -115,7 +115,7 @@ async function model(){
 }
 function hidePeek(){peek='';$('peek').hidden=true;$('peek').innerHTML=''}
 function part(key){
-  if(key==='contact'||key==='board'){hidePeek();bench(key,s,show);return}
+  if(key==='contact'||key==='board'||key==='cap'){hidePeek();bench(key,s,show);return}
   const p=plant(s)
   const d=discharge(s,p)
   const detail={
@@ -195,10 +195,10 @@ function save(key){
   if(!dup){s.notes.push(n);persist();work()}
   close();hidePeek();notify(dup?'Already in field notes':names[key]+' logged')
 }
-function isolation(){
+function isolation(cap=false){
   hidePeek()
   show('power',icon('circle-power')+'System power',s.power?
-    '<p>The virtual safety station disconnects and locks both feeds, proves the tester, verifies zero voltage, rechecks the tester, discharges stored energy and isolates components for testing.</p><p>Simulation only. Never rely on a panel indicator for real equipment.</p>'+b('toggle','Run isolation sequence','lock','wide primary'):
+    '<p>The virtual safety station disconnects and locks both feeds, proves the tester, verifies zero voltage, rechecks the tester, discharges stored energy and isolates components for testing.</p><p>Simulation only. Never rely on a panel indicator for real equipment.</p>'+b(cap?'capOff':'toggle','Run isolation sequence','lock','wide primary'):
     '<p>Both feeds locked out. Absence of voltage verified and stored energy released. Restore returns test leads, guards and service panels to operating position.</p>'+b('toggle','Restore power','lock-open','wide primary'))
 }
 function sequence(){
@@ -442,6 +442,8 @@ function action(cmd){
       if(!was&&plant(s).call)s.cycle++
       render();break
     }
+    case 'capSafety':isolation(true);break
+    case 'capOff':if(s.power)action('toggle');part('cap');break
     case 'power':isolation();break
     case 'toggle':s.power=!s.power;meterReset();close();render();notify(s.power?'System restored':'Isolation complete · zero energy verified');break
     case 'test':case 'mode':m.indoor=place==='in';m.mode=v;meterReset();instrument('meter');break

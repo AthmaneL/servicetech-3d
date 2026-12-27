@@ -318,3 +318,12 @@ body.focus #stage{height:calc(100dvh - 70px)}
 #runLab button{background:#11161eeb;color:white;padding:10px;border:1px solid #ffffff50;font-size:12px}
 #runLab button:first-child svg{color:var(--hot)}
 @media(max-width:850px){#runLab{bottom:72px}}
+.circuitView{border-radius:12px;background:radial-gradient(ellipse,#202c36,#0b1016);margin:10px 0}
+.circuitView svg{width:100%;font:600 12.5px Inter}
+.cycleData{text-align:center;font:12px Plex;color:#cad3de;padding:0 5px 13px}
+.flowPulse{animation:tracePipe .53s linear infinite}
+.turnFan{animation:motorTurn 1.9s linear infinite}
+@keyframes tracePipe{to{stroke-dashoffset:-17}}
+.cycleTests{display:flex;gap:5px}
+.cycleTests button{flex:1;background:#273241;padding:10px 0;font-size:12px}
+.cycleTests .on{background:#753a1e;color:#ffd7b8}

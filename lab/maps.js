@@ -1,3 +1,4 @@
+import {cycle} from './cycle.js'
 import {plant,heatCall,pairs,isolated,names} from './plant.js'
 import {b} from './ui.js'
 
@@ -26,7 +27,7 @@ const checks={
  lines:['Across liquid drier','Temperature loss below 2°F','Check upstream and downstream temperatures for a localized drop.','temp']
 }
 export const mapState={page:'control',key:'control'}
-const groups={feed:['R/G','source','float','control','green','blowerCap'],control:['24 V','control','demand','coilV','ohm','heat'],power:['240 V','line','load','amps','fanA','cap','herm'],heat:['Heat','heat','draft','hsi','sequence','split'],flow:['Flow','air','split','gauges','lines']}
+const groups={feed:['R/G','source','float','control','green','blowerCap'],control:['24 V','control','demand','coilV','ohm','heat'],power:['240 V','line','load','amps','fanA','cap','herm'],heat:['Heat','heat','draft','hsi','sequence','split'],flow:['Flow','gauges','lines','air','split']}
 export function selectMap(page){mapState.page=page;mapState.key=groups[page][1]}
 export function route(key){
  const mode=Object.keys(pairs).find(m=>pairs[m][key])
@@ -65,18 +66,13 @@ export function wiring(s){
  heat:[`<path d="M81 39H243V125H81V210H243"/><text x="160" y="32">→</text><text x="255" y="85">↓</text><text x="160" y="117">←</text><text x="160" y="202">→</text><text x="243" y="65">Inducer proof</text><text x="81" y="151">Flame proof</text><text x="243" y="236">Blower</text>`,
  pin(81,39,'heat','W–C')+pin(243,39,'draft','Draft')+pin(243,125,'hsi','H1–H2')+pin(81,125,'sequence','Sequence')+pin(243,210,'split','Air rise'),
  'Heat sequence in operating order. The controller must prove draft before ignition and monitor flame and limits.'],
- flow:[`<path stroke="#ff955d" d="M75 42H244V143"/><path stroke="#65b9ff" d="M244 143H75V42"/>
- <text x="75" y="26">COMPRESSOR</text><text x="244" y="26">CONDENSER</text>
- <text x="160" y="34">→</text><text x="160" y="136">←</text><text x="75" y="161">EVAPORATOR</text><text x="244" y="161">TXV</text>
- <path d="M28 208H292"/><text x="160" y="199">→</text><text x="75" y="237">RETURN</text><text x="244" y="237">SUPPLY</text>`,
- pin(75,91,'gauges','Gauges')+pin(244,91,'lines','Drier ΔT')+pin(75,208,'air','Static')+pin(244,208,'split','Air ΔT'),
- 'Refrigerant travels clockwise. Orange is high side, blue is low side. Gauges use both ports. Air moves separately through the indoor coil.']
+ flow:['','','The compressor raises vapor pressure. The condenser rejects heat and produces liquid. The TXV drops pressure, then the evaporator absorbs heat as the mixture boils.']
  }
  const [drawing,pins,caption]=maps[page]
  const inactive=!s.power&&!isolated(key)&&mode
  return `<div class="seg">${Object.entries(groups).map(([id,[label]])=>b('map:'+id,label,'',id===page?'on':'')).join('')}</div>
  <small>${s.power?p.call?s.mode+' demand':'Standby':'Isolated'} · select a test</small>
- <div class="map"><svg viewBox="0 0 320 250" aria-hidden="true">${drawing}</svg>${pins}</div>
+ ${page==="flow"?cycle(p,key):`<div class="map"><svg viewBox="0 0 320 250" aria-hidden="true">${drawing}</svg>${pins}</div>`}
  <p>${caption}</p>
  <div class="bank"><small>${location}</small><h3>${names[key]}</h3><strong>${target}</strong><p>${tip}</p>
  ${isolated(key)&&s.power?b('power','Isolate before testing','lock','primary wide'):b('trace:'+key,mode==='A'?'Place clamp':mode?'Measure '+pairs[mode][key].replace(' ','–')+' · '+mode:'Open test','crosshair','primary wide')}

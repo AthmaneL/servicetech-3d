@@ -25,3 +25,7 @@ A release needs an Apple Developer account, bundle identifier, signing and provi
 ## 4. Production operations
 
 Keep a rollback path, dependency updates, regression tests, content review ownership, and a feedback process. Avoid claims of universal fault diagnosis. Record the exact software release and technical-content revision used by each class. Consider an external assessment before commercial school distribution.
+
+## Requested refrigerant repair exercise
+
+Extend the leak diagnosis into an assessed, simulated sequence covering recovery cylinder and machine connections, recovery verification, leak repair and leak testing, evacuation and vacuum decay checks, cylinder and scale setup, charging by fixture specification and a final operating check. Keep this separate from the present automatic repair.
