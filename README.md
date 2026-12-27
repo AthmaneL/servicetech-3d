@@ -1,6 +1,16 @@
 # ServiceTech · Field Simulator
 
-The default app is now a hands-on HVAC electrical service bay: use a screwdriver to open the cabinet and isolate leads, configure a multimeter, place probes, test motor insulation with a megohmmeter, repair faults, and verify fan current. Three complete electrical exercises replace the earlier click-to-reveal interaction as the main experience.
+Open the [residential lab](index.html) on an HTTP server. Inspect a split AC and gas furnace in photographic views or interactive 3D, record readings, diagnose a fault, select a simulated repair and verify performance. Ten practice calls and randomized 15-minute assessments share one installation model. The Field guide lists targets for the simulated fixture. Choose Service calls for the specialty workbenches.
+
+See [residential training notes](docs/RESIDENTIAL.md) for the model, coach, scoring, verification requirements and limitations. To run the downloaded source package locally with Python 3.10 or later, run `python3 serve.py` and visit http://localhost:3000. Static hosting needs no Python runtime.
+
+## Control circuit and electrical bay
+
+The [control circuit workbench](controls.html) connects a thermostat and furnace board. New call cycles through an open R wire, open fuse, resistive board feed and missing secondary supply. Record measurements, select a diagnosis, simulate repair and verify W–C under demand to download a service report.
+
+The equivalent circuit assumes an intact common, negligible standby current, a 150 Ω relay load, a 20 VAC pickup threshold and a 100 Ω series fault. These are teaching assumptions, not manufacturer specifications. Control demand does not verify heat delivery.
+
+The electrical bay at electrical.html is a hands-on HVAC service bay: use a screwdriver to open the cabinet and isolate leads, configure a multimeter, place probes, test motor insulation with a megohmmeter, repair faults, and verify fan current. Three complete electrical exercises replace the earlier click-to-reveal interaction.
 
 See [the field simulator guide](docs/FIELD-SIMULATOR.md) for the workflow, instruments, testing and content boundaries. The earlier reference workshop remains available at `library.html`.
 
@@ -41,7 +51,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-For a system Chromium installation, set `CHROMIUM_PATH=/usr/bin/chromium` when running `npm run test:e2e`. The combined suites cover the three hands-on service jobs, probe dragging, physical instrument controls, and the preserved lab’s equipment, all nine calls, the evidence gate, duplicate prevention, persistence/export, calculators, offline reload, and mobile overflow. Screenshots are saved in `/tmp/servicetech-desktop.png` and `/tmp/servicetech-mobile.png`.
+For a system Chromium installation, set `CHROMIUM_PATH=/usr/bin/chromium` when running `npm run test:e2e`. The residential suite exercises ten complete repairs, safety gating, reports, persistence, assessment expiry and both offline 3D views. The other suites cover the three hands-on service jobs, probe dragging, physical instrument controls, and the preserved lab’s equipment, all nine calls, the evidence gate, duplicate prevention, persistence/export, calculators, offline reload, and mobile overflow. Screenshots are saved in `/tmp/servicetech-desktop.png` and `/tmp/servicetech-mobile.png`.
 
 ## Deploy
 
@@ -51,11 +61,17 @@ The service worker uses network-first reads with cached fallback. Increment its 
 
 ## Content boundary
 
-ST model numbers, nominal ratings, thermistor curves, references, and readings are **original scenario fixtures**. They are not authenticated specifications for commercial units. Schematics omit installation-specific protection, wiring, and controls. Perspective cutaways are SVG illustrations, not CAD or photogrammetry models. Manufacturer links are pointers to official resources, not an integrated manual database. This release contains no AI diagnostic backend.
+ST model numbers, nominal ratings, thermistor curves, references, and readings are **original scenario fixtures**. They are not authenticated specifications for commercial units. Schematics omit installation-specific protection, wiring, and controls. The 3D assemblies are procedural training models. The library cutaways are SVG illustrations. Manufacturer links are pointers to official resources, not an integrated manual database. This release contains no AI diagnostic backend.
 
 The app is suitable for supervised pilot evaluation, not a claim of certified curriculum, manufacturer approval, universal diagnostic accuracy, or App Store readiness. Physical equipment work needs qualified supervision and exact manufacturer instructions. See [release validation](docs/RELEASE.md) and [the path to classroom and iOS release](docs/ROADMAP.md).
 
 ## Layout
+
+- `lab/plant.js` provides residential fixture equations, tests and evidence rules.
+- `lab/model.js` builds interactive Three.js equipment.
+- `lab/main.js`, `lab/tools.js` and `lab/style.css` implement the residential UI.
+- `lab/coach.js` handles local evidence review and optional browser language model feedback.
+- `lab/vendor/` contains the libraries, fonts and their licenses.
 
 - `js/engine.js`: equipment, scenarios, scoring, and pure calculations
 - `js/diagrams.js`: original interactive SVG cutaways and schematics

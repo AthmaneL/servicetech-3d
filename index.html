@@ -1,11 +1,34 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ServiceTech | Residential systems lab</title><link rel="stylesheet" href="css/system.css"></head><body>
-<header><strong>ServiceTech <em>Engineering lab</em></strong><details><summary>Other workbenches</summary><nav><a href="electrical.html">Electrical bay</a><a href="control-power.html">Control power</a><a href="furnace.html">Ignition sequence</a><a href="library.html">Reference workshop</a></nav></details></header>
-<main><div class="heading"><div><small>RESIDENTIAL SYSTEMS / SERVICE CALL</small><h1>No heat in the hallway.</h1><p>Room temperature is 66°F. Find where the heating circuit loses power.</p></div><button id="next">New call ↗</button></div>
-<div class="layout"><section class="equipment"><div class="tabs"><button data-location="wall">Hallway thermostat</button><button data-location="board">Furnace controls</button></div>
-<div class="scene" id="scene"><div id="wall"><div id="face"><strong>Honeywell Home</strong><div id="lcd"><span>Room °F</span><b>66</b><span id="target"></span></div><div class="keys"><button id="minus" aria-label="Lower setpoint">−</button><button id="mode">Heat</button><button id="plus" aria-label="Raise setpoint">+</button></div></div>
-<div id="plate" hidden><span>UWP · WALL PLATE</span><div class="banks"><div id="left"></div><div id="right"></div></div></div></div>
-<div id="board" hidden><img src="images/control-power.png" alt="Electrical compartment showing a transformer, fuse and furnace control board"><div id="pins"></div></div></div>
-<div class="equipmentFoot"><div><small id="model"></small><p id="state"></p></div><button id="lift">Remove faceplate</button></div></section>
-<aside><small>INSTRUMENT BENCH</small><h2>Digital multimeter</h2><output id="meter">—</output><p>AC volts · low-impedance training model</p><div class="leads"><button id="red">Red probe</button><button id="black">Black probe</button></div><p id="guide"></p><button id="save">Record reading</button><h3>Service notes</h3><ul id="notes"></ul></aside></div>
-<section class="report"><div><small>WORK ORDER</small><h2>Diagnosis & verification</h2><p id="feedback" role="status"></p></div><div><label>Fault <select id="fault"><option value="">Choose a finding</option><option value="wire">Open R conductor to hallway</option><option value="fuse">Open furnace control fuse</option></select></label><button id="fix">Apply simulated repair</button><button id="verify">Verify heat call</button></div></section>
-<footer>Reference configuration · T6 Pro TH6210U2001 and Carrier Comfort 80 58SB0. Single-stage heat, R/C powered, no batteries. Representative views and simulated readings. <a href="https://customer.resideo.com/resources/techlit/TechLitDocuments/33-00000s/33-00181EFS.pdf">Thermostat manual</a> · <a href="https://www.carrier.com/us/en/residential/furnaces/58sb0/">Furnace specifications</a></footer></main><script type="module" src="js/system.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121519">
+<title>ServiceTech · HVAC Simulator</title>
+<link rel="icon" href="lab/mark.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="lab/style.css">
+<link rel="preload" href="lab/out.webp" as="image">
+</head>
+<body>
+<header>
+<div class="logo"><img src="lab/mark.svg" width="38" height="38" alt="">ServiceTech</div>
+<nav id="tabs" aria-label="Main"></nav>
+<div id="extras"></div>
+</header>
+<main>
+<nav id="tools" aria-label="Instruments"></nav>
+<section id="stage" aria-label="Interactive equipment">
+<div id="scene"></div>
+<div id="status"></div>
+<div id="viewport"></div>
+<div id="places"></div>
+<div id="peek" hidden></div>
+</section>
+<aside id="work"></aside>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div id="toast" role="status"></div>
+<noscript>Enable JavaScript to run the simulator.</noscript>
+<script type="module" src="lab/main.js"></script>
+</body></html>

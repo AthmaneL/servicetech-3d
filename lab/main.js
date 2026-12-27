@@ -1,0 +1,427 @@
+import {ids,cases,heatCall,start,plant,measured,names,isolated,sample,missing,score,timeLeft} from './plant.js'
+import {coach,debrief,localFeedback} from './coach.js'
+import {b,ib,icon,row,clock,esc,$} from './ui.js'
+import {air,temp,wiring,gauges,meter,record} from './tools.js'
+
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('st5-'+key))||fallback}catch{return fallback}}
+function write(key,item){try{localStorage.setItem('st5-'+key,JSON.stringify(item))}catch{notify('Browser storage unavailable. Export your report before leaving.')}}
+let s=read('job',start()), journal=read('journal',[]), sound=read('audio','off')==='on'
+if(!ids.includes(s.id))s=start()
+const home=()=>heatCall(s.id)?'in':'out'
+const tools={
+  inspect:['scan-search','Inspect'],meter:['zap','Multimeter'],gauges:['gauge','Gauges'],air:['wind','Airflow'],
+  temp:['thermometer','Temperature'],wiring:['network','Wiring']
+}
+const places={out:['fan','Outdoor unit'],in:['house','Indoor unit'],stat:['thermometer','Thermostat']}
+const parts={
+  out:{fan:[51,20,'Condenser fan'],coil:[40,55,'Condenser coil'],cap:[61.5,40,'Run capacitor'],contact:[65,46,'Contactor'],ports:[63,65,'Service ports'],disconnect:[79,28,'Disconnect']},
+  in:{filter:[32,59,'Return filter'],sequence:[52,31,'Burner assembly'],draft:[58,45,'Draft switch'],board:[51,56,'Control board'],vent:[51,72,'Blower'],evap:[57,18,'Evaporator coil']}
+}
+let place=home(),tool='inspect',zoom=1,dx=0,dy=0,points=true,full=false,three=null,loading=0
+let m={mode:'VAC',points:[],active:0},connections=[],panel='',peek='',timer,ctx
+const job=()=>cases[s.id],persist=()=>write('job',s)
+const number=id=>1042+ids.indexOf(id)
+const closed=()=>s.phase==='complete'||s.phase==='expired'
+const modal=$('modal')
+const phase=()=>({test:'Diagnose fault',verify:'Verify repair',complete:'View report',expired:'Review attempt'})[s.phase]
+function notify(text){
+  clearTimeout(timer);$('toast').textContent=text;$('toast').classList.add('show')
+  timer=setTimeout(()=>$('toast').classList.remove('show'),2900)
+}
+function tick(){
+  if(!sound)return
+  try{
+    ctx??=new AudioContext()
+    const osc=ctx.createOscillator(),gain=ctx.createGain()
+    osc.frequency.value=530;gain.gain.setValueAtTime(.035,ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.07)
+    osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.08)
+  }catch{}
+}
+function header(){
+  $('tabs').innerHTML=b('sim','Simulator','box','current')+b('calls','Service calls','clipboard-list')+b('progress','Progress','chart-no-axes-column')
+  $('extras').innerHTML=b('guide','Field guide','book-open','reference')+ib('sound',sound?'volume-2':'volume-x',sound?'Mute interface':'Enable interface sounds')+ib('help','circle-help','How to use the lab')
+}
+function rail(){
+  $('tools').innerHTML='<small>Tools</small>'+Object.entries(tools).map(([id,[ic,name]])=>b('tool:'+id,name,ic,id===tool?'current':'','aria-pressed="'+(id===tool)+'"')).join('')+
+    b('power','Power','circle-power','power '+(s.power?'live':'off'),'title="System power and isolation"')
+}
+function meterReset(){m.points=[];m.active=0}
+function status(){
+  const p=plant(s)
+  $('status').innerHTML=`<div class="glass badge"><i class="dot ${s.power?'':'off'}"></i>${s.power?p.call?'System on':'Standby':'Isolated'}</div><div class="glass badge">${icon(heatCall(s.id)?'flame':'sun',17)}${s.outside}°F outside</div>`
+  $('places').innerHTML=Object.entries(places).map(([id,[ic,label]])=>b('place:'+id,label,ic,place===id?'on':'','aria-pressed="'+(id===place)+'"')).join('')
+  $('viewport').innerHTML=(place==='stat'?'':`
+    ${b('three',three?'Photo':'3D',three?'image':'box','glass view3d')}
+    ${three?ib('explode','layers-3','Explode or reassemble unit','glass')+ib('cover','package-open','Remove or replace panels','glass'):ib('points',points?'eye':'eye-off','Toggle inspection points','glass')}
+    <div class="glass zoom">${ib('plus','plus','Zoom in')+ib('minus','minus','Zoom out')+ib('reset','rotate-ccw','Reset view')}</div>`)+ib('full',full?'minimize':'maximize',full?'Exit focus view':'Focus view','glass')
+}
+function fit(){
+  const pic=$('photo')
+  if(!pic)return
+  const w=$('scene').clientWidth,h=$('scene').clientHeight
+  const size=Math.min(Math.max(w,h*1.5),h*1.83,w*1.99)
+  pic.classList.toggle('cropped',size*.29>w/2-65)
+  pic.style.width=size+'px'
+  dx=Math.max(-Math.abs(size*zoom-w)/2,Math.min(dx,Math.abs(size*zoom-w)/2))
+  dy=Math.max(-Math.abs(size*zoom/1.5-h)/2,Math.min(dy,Math.abs(size*zoom/1.5-h)/2))
+  pic.style.transform=`translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${zoom})`
+  pic.style.setProperty('--inverse',1/zoom)
+}
+new ResizeObserver(fit).observe($('scene'))
+function thermostat(){
+  const p=plant(s)
+  return `<div class="stat"><small>ServiceTech / T1</small><div class="display"><span>Room</span><strong>${s.inside}°</strong><span>${s.power?p.call?s.mode+' demand':'Standby':'Offline'}</span></div>
+    <div class="set">${ib('set:-1','minus','Lower setpoint')}<b>Set to ${s.target}°F</b>${ib('set:1','plus','Raise setpoint')}</div>
+    <div class="seg">${['Off','Cool','Heat'].map(t=>b('hvac:'+t,t,'',t===s.mode?'on':'',t!=='Off'&&t!==(heatCall(s.id)?'Heat':'Cool')?'disabled':'')).join('')}</div>
+    <p>Season lock · ${heatCall(s.id)?'Heating':'Cooling'} fixture</p></div>`
+}
+function scene(){
+  status()
+  if(three){three.update(plant(s));return}
+  $('scene').className=place
+  $('scene').innerHTML=place==='stat'?thermostat():`<div id="photo"><img draggable="false" src="lab/${place}.webp" alt="${places[place][1]} with service panel removed">
+    ${points?Object.entries(parts[place]).map(([key,[x,y,label]])=>`<button class="spot" style="left:${x}%;top:${y}%" data-act="part:${key}" aria-label="${label}"><span>${label}</span></button>`).join(''):''}</div>`
+  fit()
+}
+function clearView(){
+  loading++
+  three?.destroy();three=null;zoom=1;dx=dy=0;hidePeek()
+}
+async function model(){
+  if(three){clearView();scene();return}
+  const id=++loading
+  hidePeek()
+  try{
+    const {build}=await import('./model.js')
+    if(id!==loading)return
+    three=build($('scene'),place,part)
+    scene()
+    notify('Drag to orbit · scroll to zoom · tap a component')
+  }catch(e){console.error(e);clearView();scene();notify('3D needs WebGL 2. Photo inspection remains available.')}
+}
+function hidePeek(){peek='';$('peek').hidden=true;$('peek').innerHTML=''}
+function part(key){
+  const p=plant(s)
+  const detail={
+    fan:[p.values.fan,record('fan')],coil:[p.values.coil,record('coil')],
+    cap:['Dual run · 45/5 µF ±6%. Check the fan section between COM and FAN with power isolated.',b('test:µF','Test capacitance','zap','primary')],
+    contact:[p.closed?'Contacts pulled in.':'Contacts open.',b('test:VAC','Test voltage','zap','primary')],
+    ports:['R-410A · insulated suction line and smaller liquid line.',b('tool:gauges','Connect gauges','gauge','primary')],
+    disconnect:[s.power?'Simulated feeds energized.':'Both feeds isolated.',b('power','System power','circle-power','primary')],
+    filter:[p.values.filter,record('filter')],sequence:[p.stage,b('sequence','Replay sequence','play','primary')],
+    draft:['Switch setpoint −0.90 in. w.c.',b('tool:air','Check draft','wind','primary')],
+    board:['24 VAC control · R, C, Y, W',b('test:VAC','Open meter','zap','primary')],
+    vent:[p.values.vent,b('tool:air','Airflow survey','wind','primary')],
+    evap:['TXV metering · 36,000 BTU/h nominal',b('tool:temp','Check temperature','thermometer','primary')]
+  }[key]
+  if(!detail||!parts[place]?.[key])return
+  peek=key;$('peek').hidden=false
+  $('peek').innerHTML=ib('dismiss','x','Close inspection')+'<small>Visual inspection</small><h3>'+parts[place][key][2]+'</h3><p>'+detail[0]+'</p>'+detail[1]
+}
+function logEntry(n){
+  return `<div class="entry"><small>${n.phase==='verify'?'Post-repair · ':''}${esc(n.state)}</small><b>${esc(n.label)}</b><span>${esc(n.value)}</span></div>`
+}
+function work(){
+  const [title,desc]=job()
+  $('work').innerHTML=`<div class="scroll">
+    <div class="meta"><small>Work order #${number(s.id)}</small>${b('calls',s.exam?'Assessment':'Practice','chevron-down','chip')}</div>
+    <h1>${title}</h1>
+    <div class="time">${icon('clock-3',16)}<span id="time"></span><i></i>${closed()?s.phase==='expired'?'Time expired':'Completed':s.phase==='verify'?'Verification':'In progress'}</div>
+    <div class="quote"><div>${icon('message-square-text',17)} Customer complaint</div>“${desc}”</div>
+    <section><h2>System details</h2>
+    ${row('Equipment','Split system','air-vent')+row('Capacity','3 tons','gauge')+row('Refrigerant','R-410A','snowflake')+row('Indoor temp',s.inside+'°F','thermometer')+row('Setpoint',s.target+'°F','crosshair')}</section>
+    <section><h2>Field notes <span class="count">${s.notes.length}</span>${ib('notes','notebook-pen','Edit field notes')}</h2>
+    ${s.notes.length?s.notes.slice(-2).reverse().map(logEntry).join('')+b('notes','View all readings','arrow-up-right','link'):s.memo?'':'<p>Inspect components or use a tool to log your first reading.</p>'}
+    ${s.memo?'<p class="memo">'+esc(s.memo)+'</p>':''}</section>
+    </div>
+    <div class="actions">${s.phase==='verify'?'<p>Restore power and log a new temperature split and '+(heatCall(s.id)?'ignition sequence.':'manifold sample.')+'</p>':''}
+    ${s.exam||closed()?'':b('coach','Ask coach','sparkles','secondary wide')}${b('diagnose',phase(),'arrow-right','primary wide reverse')}</div>`
+  updateTime()
+}
+function updateTime(){
+  if($('time'))$('time').textContent=clock(s.exam?timeLeft(s):(s.end||Date.now())-s.start)
+}
+setInterval(()=>{
+  updateTime()
+  if(!closed()&&s.exam&&!timeLeft(s))finish(false)
+},1000)
+function render(){header();rail();scene();work();persist()}
+function show(type,title,content,large=false){
+  panel=type
+  modal.className=large?'large':''
+  modal.innerHTML=`<div class="modal-head"><h2 id="modalTitle">${title}</h2>${ib('close','x','Close')}</div><div class="body">${content}</div>`
+  if(!modal.open)modal.showModal()
+  modal.querySelector('.body').scrollTop=0
+}
+function close(){modal.close();panel='';tool='inspect';rail()}
+modal.oncancel=e=>{e.preventDefault();close()}
+modal.onclick=e=>{if(e.target===modal){
+  const r=modal.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()
+}}
+function instrument(id){
+  hidePeek();tool=id;rail()
+  if(id==='inspect'){close();points=true;scene();return}
+  const content={meter:()=>meter(s,m),air:()=>air(s),temp:()=>temp(s),gauges:()=>gauges(s,connections),wiring:()=>wiring(s)}
+  show(id,icon(tools[id][0])+({meter:'Digital multimeter',gauges:'Digital manifold',temp:'Temperature probes',air:'Airflow & pressure',wiring:'Wiring diagram'})[id],content[id]())
+}
+function save(key){
+  const p=plant(s)
+  if(closed()){close();report(s);return}
+  if(isolated(key)&&s.power){s.blocks++;persist();return}
+  const n=sample(s,key)
+  if(key==='gauges')n.value+=' · Lines '+p.cycle.suction+' / '+p.cycle.liquid+' °F'
+  const dup=s.notes.some(x=>x.key===key&&x.phase===s.phase&&x.value===n.value&&x.state===n.state)
+  if(!dup){s.notes.push(n);persist();work()}
+  close();hidePeek();notify(dup?'Already in field notes':names[key]+' logged')
+}
+function isolation(){
+  hidePeek()
+  show('power',icon('circle-power')+'System power',s.power?
+    '<p>The virtual safety station disconnects and locks both feeds, proves the tester, verifies zero voltage, rechecks the tester, discharges stored energy and isolates components for testing.</p><p>Simulation only. Never rely on a panel indicator for real equipment.</p>'+b('toggle','Run isolation sequence','lock','wide primary'):
+    '<p>Both feeds locked out. Absence of voltage verified and stored energy released. Restore returns test leads, guards and service panels to operating position.</p>'+b('toggle','Restore power','lock-open','wide primary'))
+}
+function sequence(){
+  const p=plant(s)
+  show('sequence','Ignition sequence',p.heating?'<p>Accelerated replay · last heating demand</p>'+p.sequence.map((x,i)=>`<div class="step" style="animation-delay:${i*.23}s">${icon('chevron-right')}${x}</div>`).join('')+record('sequence'):'<p>No heating demand. Check season, power and setpoint.</p>')
+}
+function calls(){
+  show('calls','Service calls',`<div class="dispatch"><div><small>Assessment</small><h3>Take a blind call</h3><p>15 minutes · random conditions · no coaching</p></div>${b('new:exam','Start assessment','shuffle','primary')}</div>
+    <h3>Practice calls</h3>
+    <div class="grid">${ids.map(id=>`<button class="call" data-act="new:${id}">${icon(heatCall(id)?'flame':'snowflake')}<div><small>#${number(id)} · ${heatCall(id)?'Heating':'Cooling'}</small><b>${cases[id][0]}</b></div>${icon(journal.some(j=>j.id===id&&j.phase==='complete')?'circle-check':'chevron-right',17)}</button>`).join('')}</div>
+    <h3>Specialty workbenches</h3>${links()}`,true)
+}
+function links(){
+  return '<div class="grid">'+[['controls','Thermostat & furnace'],['electrical','Electrical safety bay'],['furnace','Ignition simulator'],['control-power','Control power'],['library','Equipment library & more calls']].map(([href,t])=>`<a href="${href}.html">${t} ${icon('arrow-up-right',16)}</a>`).join('')+'</div>'
+}
+function begin(id){
+  const exam=id==='exam'
+  s=start(exam?ids[Math.floor(Math.random()*ids.length)]:id,exam,exam?Math.floor(Math.random()*9)-4:0)
+  place=home();clearView();connections=[];points=true;m={mode:'VAC',points:[],active:0}
+  full=false;document.body.classList.remove('focus');close();render()
+}
+function guide(){
+  const items=[
+    ['Equipment','3 ton split AC with TXV metering, 240 VAC outdoor feed, 24 VAC controls and a gas furnace. This is a virtual training fixture. The photo is a reference view. Use the inspection results for current condition.'],
+    ['Refrigeration','At rated airflow, target 8–12°F superheat and 8–12°F subcooling for this fixture. Superheat = suction line minus evaporating saturation. Subcooling = condensing saturation minus liquid line. Low charge and liquid restrictions can both starve the evaporator. Check for temperature loss above 2°F across the drier.'],
+    ['Air distribution','1,200 CFM nominal. Total external static = supply minus return. Expect ≤0.50 in. w.c. total and under 0.15 across the filter. Cooling split 16–22°F and furnace rise 35–55°F. High split can indicate low airflow.'],
+    ['Electrical','L1–L2 supply and T1–T2 closed output 240 VAC. R–C controls 25.6 VAC. Y–C on cooling, W–C on heat. A1–A2 coil pickup ≥20 VAC, isolated resistance 15–20 Ω. Dual capacitor COM–FAN 5 µF and COM–HERM 45 µF ±6%.'],
+    ['Heating','Heat call → inducer → draft proof → ignition → flame proof → blower. Switch closes at −0.90 in. w.c. or more negative. Isolated cold igniter 40–90 Ω. Never bypass a safety control.'],
+    ['Scope & safety','Simulated values for one representative system. Steady-state cooling, accelerated heating and automated isolation. The model assumes a single fault. No live equipment instructions or professional credential. Follow OEM data and local requirements for real service.']
+  ]
+  show('guide','Field guide',items.map(([a,c])=>'<details><summary>'+a+'</summary><p>'+c+'</p></details>').join('')+'<h3>Practice workbenches</h3>'+links(),true)
+}
+function help(){
+  show('help','Using ServiceTech',`<h3>1. Inspect the system</h3><p>Tap orange points to examine parts, switch locations below the equipment or open 3D to orbit and remove panels. Drag to pan a zoomed photo. Use Esc to leave focus view.</p>
+  <h3>2. Log measurements</h3><p>Use the tools to test the virtual system. Each instrument uses sensors at its labeled location. Log evidence from at least two checks. For electrical resistance or capacitance, isolate power first.</p>
+  <h3>3. Diagnose, repair and verify</h3><p>Submit a fault and matching repair, restore demand and capture fresh readings. A perfect score is 100. Incorrect decisions cost 12 points, unsafe test attempts cost 8 and coaching costs 3 per response. Work saves in this browser.</p>
+  <p>Assessments use a running 15-minute clock, including time spent away. This training score is not a trade certification.</p>${b('guide','Browse field guide','book-open','wide secondary')}`)
+}
+function notes(){
+  show('notes','Field notes',`<label>Technician notes<textarea id="memo" maxlength="1200" placeholder="Record your observations and reasoning…">${esc(s.memo)}</textarea></label>
+  ${b('memo','Save notes','check','wide primary')}
+  <h3>Measurements · ${s.notes.length}</h3>${s.notes.map(logEntry).join('')||'<p>No readings yet.</p>'}`)
+}
+function tutor(){
+  if(s.exam||closed())return
+  show('coach',icon('sparkles')+'Field coach',`<small>Offline · evidence analysis</small><p>I compare your readings against the practice systems. Ask about the next test or try a hypothesis like “Could it be the filter?” Each reply costs 3 points.</p>
+  ${s.history.map(([q,a])=>'<div class="chat"><b>'+esc(q)+'</b><p>'+esc(a)+'</p></div>').join('')}
+  <div class="choices">${b('ask:Next test','Next test')+b('ask:Superheat','Superheat')+b('ask:Safety','Safety')}</div>
+  <form id="question"><input id="query" aria-label="Ask field coach" placeholder="Ask about a test…" maxlength="160" required><button class="primary" aria-label="Send">${icon('send')}</button></form>`)
+  modal.querySelector('.body').scrollTop=99999
+  $('question').onsubmit=e=>{e.preventDefault();ask($('query').value)}
+}
+function ask(q){
+  if(!q.trim()||s.exam||closed())return
+  s.hints++;s.history.push([q,coach(s,q)]);persist();tutor()
+}
+function diagnosis(){
+  if(closed())return report(s)
+  if(s.phase==='verify'){
+    const todo=missing(s)
+    show('verify','Verify repair',`<p>Repair simulated under isolation. Restore both feeds and confirm operation under demand.</p>
+    ${['split',heatCall(s.id)?'sequence':'gauges'].map(k=>row(names[k],todo.includes(k)?'Required':'Logged')).join('')}
+    ${row('Active demand',plant(s).call?'Yes':'No')}
+    ${todo.length||!plant(s).call?b('close','Return to system','arrow-left','secondary wide'):b('finish','Complete call','check','primary wide')}`)
+    return
+  }
+  const options=i=>[...new Set(ids.map(id=>cases[id][i]))].sort().map(o=>'<option>'+o+'</option>').join('')
+  show('diagnose','Diagnose fault',`<p>Identify the fault and select a corrective action. The virtual station handles shutdown and isolation for the repair.</p>
+  <form id="submit"><label>Diagnosis<select id="fault" required><option value="">Choose a fault</option>${options(3)}</select></label>
+  <label>Corrective action<select id="fix" required><option value="">Choose a repair</option>${options(5)}</select></label>
+  <label>Reasoning${s.exam?'':' (optional)'}<textarea id="reason" placeholder="Which readings support your conclusion?" maxlength="600" ${s.exam?'required minlength="15"':''}>${esc(s.reason||'')}</textarea></label>
+  <div id="feedback" role="status"></div><button class="wide primary">${icon('wrench')}Submit & repair</button></form>
+  <h3>Evidence · ${s.notes.length}</h3>${s.notes.map(logEntry).join('')||'<p>Log measurements before you submit.</p>'}`)
+  $('submit').onsubmit=e=>{
+    e.preventDefault()
+    if(s.phase!=='test')return
+    s.reason=$('reason').value.trim()
+    const todo=missing(s)
+    if(s.exam&&s.reason.length<15)$('feedback').textContent='Add your reasoning before continuing.'
+    else if(todo.length)$('feedback').textContent=s.exam?'Insufficient evidence. Check the system under the appropriate conditions.':'Log these checks first · '+todo.map(k=>names[k]).join(', ')+'. Use active demand for operating checks and isolated power for resistance or capacitance.'
+    else if($('fault').value!==job()[3]||$('fix').value!==job()[5]){
+      s.errors++;$('feedback').textContent='The diagnosis or repair conflicts with the evidence. Review your readings. −12 points.'
+    }else{
+      s.phase='verify';s.power=false;meterReset();connections=[];hidePeek();render();diagnosis()
+    }
+    persist()
+  }
+}
+function finish(ok){
+  if(closed()||(ok&&(s.phase!=='verify'||missing(s).length||!plant(s).call)))return
+  s.phase=ok?'complete':'expired';s.end=Date.now()
+  journal=[structuredClone(s),...journal].slice(0,100);write('journal',journal);hidePeek();render();report(s)
+}
+let selected
+function report(item){
+  selected=item
+  const ok=item.phase==='complete'
+  show('report',ok?'Service report':'Assessment expired',`<div class="result"><small>#${number(item.id)} · ${item.exam?'Assessment':'Practice'} · ${clock(item.end-item.start)}</small><strong>${ok?score(item):0}<span> / 100</span></strong><b>${ok?'Operation verified':'Time expired before verification'}</b></div>
+  <h3>${cases[item.id][3]}</h3><p>${cases[item.id][6]}</p>
+  ${ok?'<p>Repair · '+cases[item.id][5]+'</p>':''}
+  ${row('Incorrect decisions',item.errors)+row('Blocked safety attempts',item.blocks)+row('Coach replies',item.hints)}
+  ${ok?'<h3>Evidence review</h3><p>'+esc(debrief(item))+'</p><div id="ai"></div>':''}
+  ${item.reason?'<p>Reasoning · '+esc(item.reason)+'</p>':''}${item.memo?'<p>'+esc(item.memo)+'</p>':''}
+  ${b('export','Download report','download','wide secondary')+b('calls','Choose next call','arrow-right','primary wide')}
+  ${item.notes.map(logEntry).join('')}`)
+  if(ok)offerReview(item)
+}
+async function offerReview(item){
+  if(!globalThis.LanguageModel?.availability||!item.reason)return
+  const area=$('ai')
+  if(!area)return
+  try{
+    if(await globalThis.LanguageModel.availability()!=='available')return
+    area.innerHTML=b('ai','Get on-device AI feedback','sparkles','secondary wide')
+  }catch{/* Unsupported browser policies leave the evidence review available. */}
+}
+async function aiReview(){
+  const area=$('ai')
+  area.textContent='Reviewing reasoning on this device…'
+  try{area.textContent='On-device AI · '+await localFeedback(selected)}
+  catch{area.textContent='On-device model unavailable. Use the evidence review above.'}
+}
+function download(){
+  const a=selected
+  const lines=['ServiceTech | Training work order #'+number(a.id),new Date(a.end).toLocaleString(),a.exam?'Assessment':'Practice',cases[a.id][0],a.phase,
+    'Score '+(a.phase==='complete'?score(a):0)+'/100 · '+clock(a.end-a.start),'Errors '+a.errors+' · Safety blocks '+a.blocks+' · Coach replies '+a.hints,
+    'Fault: '+cases[a.id][3],(a.phase==='complete'?'Repair: ':'Expected action: ')+cases[a.id][5],cases[a.id][6],a.phase==="complete"?debrief(a):"",a.reason,a.memo,
+    ...a.notes.map(n=>clock(n.at-a.start)+' · '+n.phase+' · '+n.state+' · '+n.label+' · '+n.value)]
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain'}))
+  link.download='ServiceTech-'+number(a.id)+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+function progress(){
+  const done=journal.filter(j=>j.phase==='complete'), unique=new Set(done.map(j=>j.id))
+  show('progress','Progress',`<div class="result"><small>Practice & assessment</small><strong>${unique.size}<span> / ${ids.length}</span></strong>Distinct calls verified</div>
+  ${row('Average completed score',done.length?Math.round(done.reduce((v,j)=>v+score(j),0)/done.length)+'%':'—')+row('Timed calls verified',done.filter(j=>j.exam).length)}
+  <h3>Skills covered</h3>${[...new Set(ids.map(id=>cases[id][2]))].map(skill=>{
+    const pool=ids.filter(id=>cases[id][2]===skill)
+    return row(skill,pool.filter(id=>unique.has(id)).length+' / '+pool.length)
+  }).join('')}
+  <h3>Recent attempts</h3><p>Last 100 finished attempts on this browser.</p>${journal.map((j,i)=>b('report:'+i,cases[j.id][0]+' · '+(j.phase==='complete'?score(j)+'%':'Expired'),'file-text','option wide')).join('')||b('calls','Browse calls','clipboard-list','wide secondary')}`)
+}
+function probe(t){
+  if(m.mode==='A')m.points=[t]
+  else{
+    if(m.points[1-m.active]===t)m.points[1-m.active]=null
+    m.points[m.active]=t;m.active=1-m.active
+  }
+  if(s.power&&isolated(measured(m.mode,m.points))&&!closed()){s.blocks++;persist()}
+  instrument('meter')
+}
+function scale(k){
+  if(three)return three.scale(k)
+  zoom=Math.max(1,Math.min(3,zoom*k));fit()
+}
+function action(cmd){
+  const [a,v]=cmd.split(':')
+  switch(a){
+    case 'sim':close();clearView();place=home();render();break
+    case 'sound':sound=!sound;write('audio',sound?'on':'off');header();notify(sound?'Interface sounds on':'Interface sounds off');break
+    case 'guide':guide();break
+    case 'help':help();break
+    case 'calls':calls();break
+    case 'progress':progress();break
+    case 'close':close();break
+    case 'tool':instrument(v);break
+    case 'place':clearView();place=v;scene();break
+    case 'three':model();break
+    case 'cover':three.cover();break
+    case 'explode':three.explode();break
+    case 'part':part(v);break
+    case 'dismiss':hidePeek();break
+    case 'points':hidePeek();points=!points;scene();break
+    case 'full':full=!full;document.body.classList.toggle('focus',full);status();break
+    case 'plus':scale(1.25);break
+    case 'minus':scale(.8);break
+    case 'reset':if(three)three.reset();else{dx=dy=0;zoom=1;fit()}break
+    case 'schematic':{
+      const was=plant(s).call
+      s.mode=v==='Off'?'Off':heatCall(s.id)?'Heat':'Cool'
+      if(v==='Run')s.target=heatCall(s.id)?72:70
+      if(!was&&plant(s).call)s.cycle++
+      render();instrument('wiring');break
+    }
+    case 'set':case 'hvac':{
+      const was=plant(s).call
+      if(a==='set')s.target=Math.max(50,Math.min(90,s.target+Number(v)))
+      else s.mode=v
+      if(!was&&plant(s).call)s.cycle++
+      render();break
+    }
+    case 'power':isolation();break
+    case 'toggle':s.power=!s.power;meterReset();close();render();notify(s.power?'System restored':'Isolation complete · zero energy verified');break
+    case 'test':case 'mode':m.mode=v;meterReset();instrument('meter');break
+    case 'lead':m.active=Number(v);instrument('meter');break
+    case 'pin':probe(v);break
+    case 'hose':connections=connections.includes(v)?connections.filter(x=>x!==v):[...connections,v];instrument('gauges');break
+    case 'sequence':sequence();break
+    case 'save':save(v);break
+    case 'notes':notes();break
+    case 'memo':s.memo=$('memo').value.trim();persist();work();close();break
+    case 'coach':tutor();break
+    case 'ask':ask(v);break
+    case 'diagnose':diagnosis();break
+    case 'finish':finish(true);break
+    case 'report':report(journal[Number(v)]);break
+    case 'export':download();break
+    case 'ai':aiReview();break
+    case 'new':
+      if(!closed()&&(s.exam||s.notes.length||s.memo||s.phase==='verify'||s.hints||s.blocks||s.errors))
+        show('confirm','Replace current call?',`<p>This will discard your current work order and its unsaved progress.</p>${b('begin:'+v,'Replace call','refresh-cw','primary wide')+b('close','Keep working','','secondary wide')}`)
+      else begin(v)
+      break
+    case 'begin':begin(v);break
+  }
+}
+document.addEventListener('click',e=>{
+  const cmd=e.target.closest('[data-act]')?.dataset.act
+  if(!cmd)return
+  if(s.exam&&!closed()&&!timeLeft(s)){finish(false);return}
+  action(cmd);tick()
+})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!modal.open){if(peek)hidePeek();else if(full)action('full')}
+})
+modal.addEventListener('dragstart',e=>{
+  if(e.target.dataset.lead!==undefined)e.dataTransfer.setData('text/plain',e.target.dataset.lead)
+})
+modal.addEventListener('dragover',e=>{if(e.target.dataset.pin)e.preventDefault()})
+modal.addEventListener('drop',e=>{
+  const v=e.dataTransfer.getData('text/plain')
+  if(e.target.dataset.pin&&['0','1'].includes(v)){e.preventDefault();m.active=Number(v);probe(e.target.dataset.pin)}
+})
+let drag
+$('scene').onpointerdown=e=>{
+  if(three||place==='stat'||e.target.closest('button'))return
+  drag=[e.clientX-dx,e.clientY-dy];$('scene').setPointerCapture(e.pointerId)
+}
+$('scene').onpointermove=e=>{if(drag){dx=e.clientX-drag[0];dy=e.clientY-drag[1];fit()}}
+$('scene').onlostpointercapture=()=>drag=null
+$('scene').addEventListener('wheel',e=>{
+  if(three||place==='stat'||innerWidth<850)return
+  e.preventDefault();scale(e.deltaY>0?.91:1.1)
+},{passive:false})
+render()
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{})

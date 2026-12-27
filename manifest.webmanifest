@@ -5,12 +5,12 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f6f2",
-  "theme_color": "#101c20",
-  "description": "Hands-on virtual HVAC electrical diagnostics with movable probes and simulated instruments.",
+  "background_color": "#111419",
+  "theme_color": "#111419",
+  "description": "Hands-on virtual HVAC diagnostics with movable probes and simulated instruments.",
   "icons": [
     {
-      "src": "icons/icon.svg",
+      "src": "lab/mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
