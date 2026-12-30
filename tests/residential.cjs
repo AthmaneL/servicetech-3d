@@ -61,9 +61,17 @@ const {readFileSync}=require('node:fs')
       await page.selectOption('#fault',{label:cases[id][3]});await page.selectOption('#fix',{label:cases[id][5]})
       await page.click('#submit button')
       if(id==='charge'){
-        for(let i=0;i<14;i++){
-          const endpoints={0:[0,1],1:[1,2],5:[0,1],6:[2,1]}[i]
-          if(endpoints)for(const port of endpoints)await page.click('[data-port="'+port+'"]')
+        for(const path of [
+          '- gas.low liquid.high service.in out.tank - - - - - - - out.tank service.in liquid.high gas.low',
+          '- tank.in out.service liquid.high - - liquid.high out.service tank.in',
+          'gas.low service.in liquid.tank - - service.in liquid.tank gas.low',
+          '- liquid.high tank.service low.in - - low.in - - - - tank.service liquid.high -'
+        ])for(const pair of path.split(' ')){
+          if(pair!=='-'){
+            assert.ok(await page.isDisabled('#advanceRig button'))
+            for(const port of pair.split('.'))await page.click('[data-port="'+port+'"]')
+            continue
+          }
           if(await page.locator('#weight').count()){
             await page.fill('#weight','90')
             await page.click('#advanceRig button')

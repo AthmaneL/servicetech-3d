@@ -1,5 +1,5 @@
 import {studio} from './studio.js'
-import {recovery} from './recovery.js'
+import {recovery as renderRig} from './recovery.js'
 import {bench,motors} from './bench.js'
 import {wiring,mapState,selectMap,route} from './maps.js'
 import {animate,machinery,bindClamp,discharge} from './live.js'
@@ -291,6 +291,15 @@ function ask(q){
   if(!q.trim()||s.exam||closed())return
   s.hints++;s.history.push([q,coach(s,q)]);persist();tutor()
 }
+const recovery=(...args)=>renderRig('lab/out.webp',...args)
+let practice
+function practiceBench(){
+  practice??={rig:{extra:8,actions:[]}}
+  recovery(practice,show,()=>{},()=>{
+    show('studio','Practice complete',row('Recovered','68 oz')+row('Decay check','410 microns')+row('Charged',104+practice.rig.extra+' oz')+b('practice','Practice again','play','primary wide')+b('studio:home','Academy','arrow-left','secondary wide'))
+    practice=null
+  },true)
+}
 function diagnosis(){
   if(s.phase==='test'&&s.rig)return recovery(s,show,persist,()=>{
     s.phase='verify';render();diagnosis()
@@ -398,6 +407,7 @@ function scale(k){
 function action(cmd){
   const [a,v]=cmd.split(':')
   switch(a){
+    case 'practice':practiceBench();break
     case 'studio':studio(v,show);break
     case 'sim':close();clearView();place=home();render();break
     case 'fanOn':s.fanOn=!s.fanOn;render();part('board');break

@@ -10,17 +10,26 @@ const choices=list=>list.map(x=>option(x.id,x.label||x.name)).join('')
 const select=(id,label,options)=>`<label>${label}<select id="${id}">${options}</select></label>`
 const num=(id,label,value)=>`<label>${label}<input required type="number" step="any" inputmode="decimal" id="${id}" value="${value}"></label>`
 const submit=label=>`<button class="primary wide">${label}</button>`
-const home=()=>b('studio:home','Training center','arrow-left','link')
+const home=()=>b('studio:home','Academy','arrow-left','link')
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('academy-'+k))||f}catch{return f}}
 const store=(k,x)=>{try{localStorage.setItem('academy-'+k,JSON.stringify(x))}catch{}}
 let run=read('run',null),record=read('passes',{}),desk=read('desk',null)
-const labels={calls:'Academy',parts:'Parts explorer',pt:'Pressure & temperature',calc:'Calculators',desk:'Field notebook'}
+const labels={calls:'Practice cases',parts:'Parts explorer',pt:'Pressure & temperature',calc:'Calculators',desk:'Field notebook'}
 export function studio(tab,show){
   const open=(title,body)=>show('studio',title,home()+body,true)
-  if(tab==='home')return show('studio','Training center',`
-  <div class="dispatch"><div><small>Academy · ${Object.keys(record).length} / ${serviceCalls.length} verified</small><h3>${run?esc(getCall(run.s.callId).title):'Choose your first exercise'}</h3><p>Independent of the residential work order</p></div>${run?b('studio:run','Resume','play','primary'):''}</div>
-  <div class="grid">${[['calls','graduation-cap','14 service calls · four systems'],['parts','box','39 components · terminals and faults'],['pt','gauge','Nine refrigerants · dew and bubble'],['calc','zap','Power, capacitance and air'],['desk','notebook-pen','Guided checks · manual entries']].map(([id,ic,t])=>b('studio:'+id,'<div><b>'+labels[id]+'</b><span>'+t+'</span></div>',ic,'call study')).join('')}</div>
-  <p>Simulated equipment and general learning tools. Verify real equipment data against manufacturer documentation. Notes stay in this browser.</p>`,true)
+  if(tab==='home'){
+    const active=run&&!run.done
+    const next=active?getCall(run.s.callId):serviceCalls.find(c=>!Object.hasOwn(record,c.id))||serviceCalls[0]
+    return show('studio','Academy',`
+    <small>Guided practice · ${Object.keys(record).length} of ${serviceCalls.length} verified</small>
+    <h3>${esc(next.title)}</h3><p>Take two readings, diagnose the fault, then verify your repair. Your residential call stays open separately.</p>
+    ${b('studio:'+(active?'run':next.id),active?'Continue case':'Start case','play','primary wide')}
+    ${b('studio:calls','Browse all cases','clipboard-list','secondary wide')}
+    <h3>Hands-on practice</h3>
+    ${b('practice','<div><b>Recovery &amp; charging</b><span>Fit hoses, purge, evacuate and weigh in a charge</span></div>','gauge','call study wide')}
+    <h3>Reference &amp; tools</h3>
+    <div class="grid">${[['parts','box','Terminals and faults'],['pt','gauge','Saturation, SH and SC'],['calc','zap','Power, capacitance and air'],['desk','notebook-pen','Record field checks']].map(([id,ic,t])=>b('studio:'+id,'<div><b>'+labels[id]+'</b><span>'+t+'</span></div>',ic,'call study')).join('')}</div>`,true)
+  }
   if(tab==='calls'){
     open(labels.calls,'<p>Starting a new academy case replaces your active academy exercise. Completed results stay on this device.</p>'+equipment.map(eq=>'<h3>'+esc(eq.name)+'</h3><div class="grid">'+serviceCalls.filter(c=>c.equipmentId===eq.id).map(c=>b('studio:'+c.id,'<div><small>'+c.id+' · '+c.difficulty+'</small><b>'+esc(c.title)+'</b></div>',Object.hasOwn(record,c.id)?'circle-check':'clipboard-list','call')).join('')+'</div>').join(''))
     return
