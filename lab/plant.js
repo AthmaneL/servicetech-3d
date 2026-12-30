@@ -1,3 +1,5 @@
+import {saturationPressurePsig} from './core/refrigerant.js'
+import {solveNetwork} from './core/mna.js'
 // Reduced-order, steady-state training fixture. See docs/RESIDENTIAL.md.
 export const cases = {
   charge:['Insufficient cooling','The AC runs all afternoon, but the house never gets down to the temperature we set.','Refrigeration','Low refrigerant charge','gauges air','Recover, correct the leak and recommission','With normal airflow, high superheat and very little subcooling indicate a starved evaporator and little liquid reserve. Leak location requires a separate test.'],
@@ -28,12 +30,8 @@ export function start(id='charge',exam=false,variation=0) {
   return {id,exam,start:Date.now(),outside:(heat?34:94)+variation,inside:(heat?64:79)+variation/2,
     target:heat?72:70,mode:heat?'Heat':'Cool',power:true,phase:'test',notes:[],errors:0,blocks:0,hints:0,cycle:0,memo:'',history:[]}
 }
-// Approximate R-410A saturation data (psig) at 5°F intervals, 20–145°F.
-// Negligible glide assumed. Linear interpolation between samples.
-const pt=[78.4,86.9,96.1,106,116.9,128.4,140.7,153.9,168,183,199,216,234,253,274,295,318,341,365,391,418,446,476,508,541,575]
-export function pressure(t){
-  const x=Math.max(0,Math.min(pt.length-1,(t-20)/5)), k=Math.min(pt.length-2,Math.floor(x))
-  return Math.round(pt[k]+(pt[k+1]-pt[k])*(x-k))
+export function pressure(t,side='dew'){
+  return Number(saturationPressurePsig('R-410A',t,side).toFixed(2))
 }
 const round = x=>Number(x.toFixed(1))
 export function plant(s) {
@@ -44,7 +42,12 @@ export function plant(s) {
   const cool = call && s.mode==='Cool', heating=call && !cool
   const badConnection = fault==='drop' && s.cycle%2===0
   const y = cool ? 25.6 : 0
-  const coilV=badConnection?round(y*150/250):y
+  const volts=solveNetwork('C',[
+    {kind:'v',a:'Y',b:'C',volts:y},
+    {kind:'r',a:'Y',b:'A1',ohms:badConnection?100:.01},
+    {kind:'r',a:'A1',b:'C',ohms:fault==='contact'?1e9:150}
+  ])
+  const coilV=round(volts.A1)
   const closed=coilV>=20 && fault!=='contact'
   const running=closed && fault!=='fan'
   const restricted=['filter','heatAir'].includes(fault)
@@ -75,14 +78,14 @@ export function plant(s) {
       air:flow?flow+' CFM · '+(sup-ret).toFixed(2)+' in. w.c. · '+filterLoss.toFixed(2)+' filter ΔP':'Blower off',
       split:flow?s.inside+' → '+supply+' °F · Δ '+Math.abs(delta).toFixed(1)+' °F':'No flow',
       lines:running?liquid+' → '+round(liquid-(fault==='restriction'?14:.4))+' °F':'No refrigerant flow',
-      gauges:running?pressure(evap)+' / '+pressure(cond)+' psig · SH '+sh+' °F · SC '+sc+' °F':'No running sample',
+      gauges:running?pressure(evap)+' / '+pressure(cond,'bubble')+' psig · SH '+sh+' °F · SC '+sc+' °F':'No running sample',
       line:s.power?240:0,load:closed?240:0,coilV,demand:y,heat:heating?25.6:0,control:board?25.6:0,green,source:s.power?25.6:0,
       float:s.power&&!board?25.6:0,pan:fault==='drain'?'Pan full · drain blocked · float raised':'Drain clear · float down',
       blowerCap:fault==='blower'?2.1:10,
       blowerA:blower?4.3:0,inducerA:heating?1.2:0,cap:fault==='fan'?1.1:5,herm:44.8,ohm:fault==='contact'?'OL':17,hsi:fault==='igniter'?'OL':54,amps,fanA:running?.8:0,
       sequence:sequence.join(' → ')||'Standby',draft:heating?'-1.25 in. w.c. · switch '+(fault==='draft'?'open':'closed'):'Inducer off'
     },
-    cycle:running?{evap,cond,suction,liquid,sh,sc,low:pressure(evap),high:pressure(cond)}:null}
+    cycle:running?{evap,cond,suction,liquid,sh,sc,low:pressure(evap),high:pressure(cond,'bubble')}:null}
 }
 export const pairs = {
   VAC:{float:'X1 R',source:'X1 C',green:'G C',line:'L1 L2',load:'T1 T2',coilV:'A1 A2',control:'R C',demand:'Y C',heat:'W C'},

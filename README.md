@@ -4,6 +4,10 @@ Open the [residential lab](index.html) on an HTTP server. Inspect a split AC and
 
 See [residential training notes](docs/RESIDENTIAL.md) for the model, coach, scoring, verification requirements and limitations. To run the downloaded source package locally with Python 3.10 or later, run `python3 serve.py` and visit http://localhost:3000. Static hosting needs no Python runtime.
 
+## Training center
+
+Choose **Academy** for 14 additional instrument-based cases, a searchable 39-component explorer, nine refrigerant P–T tables, six calculators and a manual worksheet. The academy and the residential work order keep separate progress. See [training center notes](docs/TRAINING.md).
+
 ## Control circuit and electrical bay
 
 The [control circuit workbench](controls.html) connects a thermostat and furnace board. New call cycles through an open R wire, open fuse, resistive board feed and missing secondary supply. Record measurements, select a diagnosis, simulate repair and verify W–C under demand to download a service report.

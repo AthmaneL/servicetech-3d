@@ -35,11 +35,11 @@ function dial(value,max,title,color){
 export function gauges(s,connections){
   const {cycle:c}=plant(s)
   const low=connections.includes('low'),high=connections.includes('high'),clamp=connections.includes('temps')
-  return `<div class="dials">${dial(low&&c?.low,250,'Low side','#55b9ff')}${dial(high&&c?.high,650,'High side','#ff6c65')}</div>
+  return `<div class="dials">${dial(low&&Math.round(c?.low),250,'Low side','#55b9ff')}${dial(high&&Math.round(c?.high),650,'High side','#ff6c65')}</div>
     <p>R-410A · TXV system. Connect virtual service sensors and temperature clamps.</p>
     ${[['low','Suction port'],['high','Liquid port'],['temps','Line clamps']].map(([id,label])=>b('hose:'+id,label,connections.includes(id)?'circle-check':'circle-dashed','wide option '+(connections.includes(id)?'selected':''))).join('')}
     ${!c?'<p>Running sample unavailable. Check cooling demand, contactor and outdoor fan.</p>':`
-    <div class="data">${low?row('Evaporating saturation',c.evap+' °F'):''}${high?row('Condensing saturation',c.cond+' °F'):''}
+    <div class="data">${low?row('Suction',c.low+' psig')+row('Dew point',c.evap+' °F'):''}${high?row('Liquid',c.high+' psig')+row('Bubble point',c.cond+' °F'):''}
     ${clamp?row('Suction / liquid',c.suction+' / '+c.liquid+' °F'):''}
     ${low&&clamp?row('Superheat',c.sh+' °F'):''}${high&&clamp?row('Subcooling',c.sc+' °F'):''}</div>
     ${high&&low&&clamp?record('gauges'):''}`}`

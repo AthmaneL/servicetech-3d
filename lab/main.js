@@ -1,3 +1,5 @@
+import {studio} from './studio.js'
+import {recovery} from './recovery.js'
 import {bench,motors} from './bench.js'
 import {wiring,mapState,selectMap,route} from './maps.js'
 import {animate,machinery,bindClamp,discharge} from './live.js'
@@ -28,7 +30,7 @@ const job=()=>cases[s.id],persist=()=>write('job',s)
 const number=id=>1042+ids.indexOf(id)
 const closed=()=>s.phase==='complete'||s.phase==='expired'
 const modal=$('modal')
-const phase=()=>({test:'Diagnose fault',verify:'Verify repair',complete:'View report',expired:'Review attempt'})[s.phase]
+const phase=()=>s.rig&&s.phase==='test'?'Resume service':({test:'Diagnose fault',verify:'Verify repair',complete:'View report',expired:'Review attempt'})[s.phase]
 function notify(text){
   clearTimeout(timer);$('toast').textContent=text;$('toast').classList.add('show')
   timer=setTimeout(()=>$('toast').classList.remove('show'),2900)
@@ -44,7 +46,7 @@ function tick(){
   }catch{}
 }
 function header(){
-  $('tabs').innerHTML=b('sim','Simulator','box','current')+b('calls','Service calls','clipboard-list')+b('progress','Progress','chart-no-axes-column')
+  $('tabs').innerHTML=b('sim','Simulator','box','current')+b('calls','Service calls','clipboard-list')+b('progress','Progress','chart-no-axes-column')+b('studio:home','Academy','graduation-cap')
   $('extras').innerHTML=b('guide','Field guide','book-open','reference')+ib('sound',sound?'volume-2':'volume-x',sound?'Mute equipment audio':'Enable equipment audio')+ib('help','circle-help','How to use the lab')
 }
 function rail(){
@@ -181,7 +183,7 @@ function instrument(id){
   hidePeek();tool=id;rail()
   if(id==='inspect'){close();points=true;scene();return}
   const content={meter:()=>meter(s,m),air:()=>air(s),temp:()=>temp(s),gauges:()=>gauges(s,connections),wiring:()=>wiring(s)}
-  show(id,icon(tools[id][0])+({meter:'Digital multimeter',gauges:'Digital manifold',temp:'Temperature probes',air:'Airflow & pressure',wiring:'System schematics'})[id],content[id]()+(id==='wiring'?'':b('tool:wiring','System schematics','network','secondary wide')))
+  show(id,icon(tools[id][0])+({meter:'Digital multimeter',gauges:'Digital manifold',temp:'Temperature probes',air:'Airflow & pressure',wiring:'System schematics'})[id],content[id]()+(id==='gauges'?b('studio:pt','P–T calculator','gauge','wide secondary'):'')+(id==='wiring'?'':b('tool:wiring','System schematics','network','secondary wide')))
   if(id==='meter')bindClamp(plant(s),record)
 }
 function save(key){
@@ -263,7 +265,7 @@ function guide(){
     ['Heating','Heat call → inducer → draft proof → ignition → flame proof → blower. Switch closes at −0.90 in. w.c. or more negative. Isolated cold igniter 40–90 Ω. Never bypass a safety control.'],
     ['Scope & safety','Simulated values for one representative system. Steady-state cooling, accelerated heating and automated isolation. The model assumes a single fault. No live equipment instructions or professional credential. Follow OEM data and local requirements for real service.']
   ]
-  show('guide','Field guide',items.map(([a,c])=>'<details><summary>'+a+'</summary><p>'+c+'</p></details>').join('')+'<h3>Practice workbenches</h3>'+links(),true)
+  show('guide','Field guide',b('studio:pt','Refrigerant P–T calculator','gauge','wide secondary')+b('studio:parts','Parts explorer','box','wide secondary')+items.map(([a,c])=>'<details><summary>'+a+'</summary><p>'+c+'</p></details>').join('')+'<h3>Practice workbenches</h3>'+links(),true)
 }
 function help(){
   show('help','Using ServiceTech',`<h3>1. Inspect the system</h3><p>Enable the speaker for equipment sound. Orange trails show simulated warm air leaving the outdoor fan. Inspect the fan to see estimated exhaust temperature or drag the amp clamp over an individual wire. Open Schematics and select a labeled point to see the test location, normal reading and instrument. Tap orange points to examine parts, switch locations below the equipment or open 3D to orbit and remove panels. Drag to pan a zoomed photo. Use Esc to leave focus view.</p>
@@ -290,6 +292,9 @@ function ask(q){
   s.hints++;s.history.push([q,coach(s,q)]);persist();tutor()
 }
 function diagnosis(){
+  if(s.phase==='test'&&s.rig)return recovery(s,show,persist,()=>{
+    s.phase='verify';render();diagnosis()
+  })
   if(closed())return report(s)
   if(s.phase==='verify'){
     const todo=missing(s)
@@ -316,7 +321,9 @@ function diagnosis(){
     else if($('fault').value!==job()[3]||$('fix').value!==job()[5]){
       s.errors++;$('feedback').textContent='The diagnosis or repair conflicts with the evidence. Review your readings. −12 points.'
     }else{
-      s.phase='verify';s.power=false;meterReset();connections=[];hidePeek();render();diagnosis()
+      if(s.id==='charge')s.rig={stage:0,step:0,extra:s.exam?8+Math.floor(Math.random()*5):8,actions:[]}
+      else s.phase='verify'
+      s.power=false;meterReset();connections=[];hidePeek();render();diagnosis()
     }
     persist()
   }
@@ -337,6 +344,7 @@ function report(item){
   ${ok?'<h3>Evidence review</h3><p>'+esc(debrief(item))+'</p><div id="ai"></div>':''}
   ${item.reason?'<p>Reasoning · '+esc(item.reason)+'</p>':''}${item.memo?'<p>'+esc(item.memo)+'</p>':''}
   ${b('export','Download report','download','wide secondary')+b('calls','Choose next call','arrow-right','primary wide')}
+  ${item.rig?'<details><summary>Refrigerant service log</summary>'+item.rig.actions.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':''}
   ${item.notes.map(logEntry).join('')}`)
   if(ok)offerReview(item)
 }
@@ -360,7 +368,7 @@ function download(){
   const lines=['ServiceTech | Training work order #'+number(a.id),new Date(a.end).toLocaleString(),a.exam?'Assessment':'Practice',cases[a.id][0],a.phase,
     'Score '+(a.phase==='complete'?score(a):0)+'/100 · '+clock(a.end-a.start),'Errors '+a.errors+' · Safety blocks '+a.blocks+' · Coach replies '+a.hints,
     'Fault: '+cases[a.id][3],(a.phase==='complete'?'Repair: ':'Expected action: ')+cases[a.id][5],cases[a.id][6],a.phase==="complete"?debrief(a):"",a.reason,a.memo,
-    ...a.notes.map(n=>clock(n.at-a.start)+' · '+n.phase+' · '+n.state+' · '+n.label+' · '+n.value)]
+    ...(a.rig?.actions||[]),...a.notes.map(n=>clock(n.at-a.start)+' · '+n.phase+' · '+n.state+' · '+n.label+' · '+n.value)]
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain'}))
   link.download='ServiceTech-'+number(a.id)+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
@@ -390,6 +398,7 @@ function scale(k){
 function action(cmd){
   const [a,v]=cmd.split(':')
   switch(a){
+    case 'studio':studio(v,show);break
     case 'sim':close();clearView();place=home();render();break
     case 'fanOn':s.fanOn=!s.fanOn;render();part('board');break
     case 'clamp':m.indoor=v==='in';m.mode='A';meterReset();instrument('meter');break
@@ -445,7 +454,7 @@ function action(cmd){
     case 'capSafety':isolation(true);break
     case 'capOff':if(s.power)action('toggle');part('cap');break
     case 'power':isolation();break
-    case 'toggle':s.power=!s.power;meterReset();close();render();notify(s.power?'System restored':'Isolation complete · zero energy verified');break
+    case 'toggle':if(s.rig&&s.phase==='test')return diagnosis();s.power=!s.power;meterReset();close();render();notify(s.power?'System restored':'Isolation complete · zero energy verified');break
     case 'test':case 'mode':m.indoor=place==='in';m.mode=v;meterReset();instrument('meter');break
     case 'lead':m.active=Number(v);instrument('meter');break
     case 'pin':probe(v);break

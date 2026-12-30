@@ -42,7 +42,7 @@ test('meter, pressure interpolation, lockout and intermittent demand',()=>{
   assert.equal(measured('VAC',['A2','A1']),'coilV')
   assert.equal(measured('VAC',['A2','C']),undefined)
   assert.equal(measured('Ω',['A1','A2']),'ohm')
-  assert.equal(pressure(100),318)
+  assert.equal(pressure(100),317.56)
   for(let t=20;t<145;t++)assert.ok(pressure(t+1)>pressure(t))
   const s=start('drop')
   assert.equal(plant(s).coilV,15.4)

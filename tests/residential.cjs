@@ -60,6 +60,19 @@ const {readFileSync}=require('node:fs')
       await act('diagnose')
       await page.selectOption('#fault',{label:cases[id][3]});await page.selectOption('#fix',{label:cases[id][5]})
       await page.click('#submit button')
+      if(id==='charge'){
+        for(let i=0;i<14;i++){
+          const endpoints={0:[0,1],1:[1,2],5:[0,1],6:[2,1]}[i]
+          if(endpoints)for(const port of endpoints)await page.click('[data-port="'+port+'"]')
+          if(await page.locator('#weight').count()){
+            await page.fill('#weight','90')
+            await page.click('#advanceRig button')
+            assert.match(await page.innerText('#rigError'),/blocked/)
+            await page.fill('#weight','112')
+          }
+          await page.click('#advanceRig button')
+        }
+      }
       assert.equal((await state()).phase,'verify',id)
       assert.equal(await page.locator('[data-act="finish"]').count(),0)
       await act('close');await power()
