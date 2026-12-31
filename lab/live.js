@@ -25,7 +25,7 @@ export function animate(photo,p,force){
     previous=now
     ctx.clearRect(0,0,1536,320)
     ctx.save()
-    ctx.translate(799,212);ctx.transform(1,0,-.46,.247,0,0)
+    ctx.translate(410,146);ctx.transform(1.07,0,-.19,.17,0,0)
     ctx.beginPath();ctx.arc(0,0,235,0,2*pi);ctx.fillStyle='#090d12';ctx.fill()
     ctx.save();ctx.rotate(now*.004)
     for(let i=0;i<4;i++){
@@ -55,7 +55,7 @@ export function animate(photo,p,force){
       ctx.beginPath()
       for(let k=0;k<16;k++){
         const u=t+k*.009
-        ctx.lineTo(797+x*(1+u*.29)+9*Math.sin(u*7+i),207-u*178+Math.sin(i)*22)
+        ctx.lineTo(410+x*(1+u*.29)+9*Math.sin(u*7+i),140-u*115+Math.sin(i)*22)
       }
       ctx.lineWidth=2.8;ctx.strokeStyle='rgba(255,170,79,'+(.72*Math.sin(pi*t))+')';ctx.stroke()
     }

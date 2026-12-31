@@ -1,4 +1,4 @@
-import {cutaway} from './cutaway.js'
+import {cutaway,equipment,hotSurface,radiance} from './cutaway.js'
 import * as engine from './core/engine.js'
 import * as audio from './core/audio.js'
 import {ladderFor} from './core/ladder.js'
@@ -19,7 +19,7 @@ if(typeof document!=='undefined')document.addEventListener('visibilitychange',()
  if(enabled)audio.setMuted(document.hidden)
 })
 function fire(v){
- const ignition=v.igniter?`<path d="M124 311 Q124 250 172 253" fill="none" stroke="#ff7c33" stroke-width="14" style="filter:drop-shadow(0 0 22px orange);opacity:${v.igniterHeat}"/>`:''
+ const ignition=`<defs>${radiance.replace('radiance','closeGlow')}</defs><g transform="translate(110 314) rotate(22) scale(3.5)">${hotSurface(v).replace('radiance','closeGlow')}</g>`
  return `<svg viewBox="0 0 1536 1024" aria-hidden="true">${ignition}
  <defs><linearGradient id="jet" x2="0%" y2="100%"><stop stop-color="#3649ff" stop-opacity="0"/><stop offset=".68" stop-color="#046cff" stop-opacity=".85"/><stop offset="1" stop-color="#5adaff"/></linearGradient></defs>
  ${flameIsVisible(v.gas,v.flame)?mouths.map((x,i)=>`<g transform="translate(${x} 408)">
@@ -74,7 +74,7 @@ export function bindStation(run,save,refresh){
      const power=s.disconnectClosed&&(!f||Math.abs(engine.measureVoltage(s,'R','C','vac').value)>18)
      const call=power&&(f?s.mode==='heat'&&s.indoorF<s.setpoint-.4:s.mode!=='off')
      const pump=s.kind==='heatpump'
-     $('liveCut').innerHTML=cutaway({...v,power,call,signal:f?engine.measureMicroamps(s,'FS','FS-GND').value:0,type:f?'furnace':pump?'pump':'split',
+     $('liveCut').innerHTML=(f?equipment:cutaway)({...v,room:Math.round(s.indoorF),target:s.setpoint,power,call,signal:f?engine.measureMicroamps(s,'FS','FS-GND').value:0,type:f?'furnace':pump?'pump':'split',
        warm:['shutdown','fan-delay'].includes(s.furnaceStage),blocked:v.failedAt||s.furnaceStage==='lockout',
        defrost:s.defrost,reverse:pump&&engine.hpState(s).oVolts>18,locked:v.compressorLocked,
        closed:!!(v.compressor||v.compressorLocked),blower:pump?call:v.blower})

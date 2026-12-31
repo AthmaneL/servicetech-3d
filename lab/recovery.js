@@ -12,41 +12,52 @@ const stations=[
  ['Charge','Line evacuator','Supply tank',[
  ['Place supply tank on scale'],['Red hose','liquid','high'],['Yellow hose','tank','service'],['Evacuation hose','low','in'],['Evacuate charging lines · tank closed'],['Isolate evacuator'],['Remove evacuation hose','low','in'],['Tare scale'],['Open supply & prime sealed line'],['Weigh in charge'],['Close valves & recover hose contents'],['Remove yellow','tank','service'],['Remove red','liquid','high'],['Reassemble & finish']]]
 ]
-const ports={gas:[38,136,'Gas'],liquid:[108,136,'Liquid'],low:[202,136,'Low'],service:[265,136,'Center'],high:[328,136,'High'],in:[50,242,'In'],out:[129,242,'Out'],tank:[276,242,'Valve']}
+// Coordinates in the service pad viewBox. Large tap targets lead to the actual
+// fittings so adjacent ports stay distinguishable on narrow phones.
+const ports={gas:[93,170,'Gas'],liquid:[149,198,'Liquid'],low:[210,187,'Low'],service:[264,187,'Center'],high:[318,187,'High'],in:[33,298,'In'],out:[94,298,'Out'],tank:[258,242,'Valve']}
 const colors={gas:'#48aaff',liquid:'#ff6252',low:'#48aaff',high:'#ff6252',service:'#ffcb49',in:'#ffcb49',out:'#7ddbb3',tank:'#ffcb49'}
-const material=(id,a,c)=>`<linearGradient id="${id}"><stop stop-color="${a}"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${a}"/></linearGradient>`
 function scene(photo,r,tool,tank,display){
- const st=r.stage, gauge=st===2, onScale=(st===0||st===3)&&r.step>0
- const label=(x,y,t,size=11)=>`<text x="${x}" y="${y}" font-size="${size}" fill="white" font-weight="700" text-anchor="middle">${t}</text>`
- const angle=[r.step>=10?0:r.step>=9?110:0,r.step===5?145:0,r.step>=4?-32:0,r.step===9||r.step===10?115:0][st]
- const dial=(x,c)=>`<circle cx="${x}" cy="52" r="35" fill="#15202b" stroke="${c}" stroke-width="6"/><circle cx="${x}" cy="52" r="27" fill="none" stroke="#aaa" stroke-width="5" stroke-dasharray="1 5"/><path transform="rotate(${angle} ${x} 52)" stroke="white" stroke-width="2" d="M${x} 52l-16 13"/>`
- const keys=Object.keys(ports).filter(k=>k!=='out'||st<2)
- return `<div class="serviceBench"><svg viewBox="0 0 360 380" width="100%" aria-hidden="true">
- <defs>${material('steel','#425062','#dee6ed')}${material('brass','#926321','#ffe397')}${material('bodyTank',st===3?'#823453':'#475465',st===3?'#ffaccd':'#c3d0da')}</defs>
- <image href="${photo}" width="150" height="117" preserveAspectRatio="xMidYMid slice"/>
- <rect x="9" y="8" width="83" height="19" rx="4" fill="#091018"/>${label(50,21,'R-410A • OFF')}
- <rect x="182" y="85" width="164" height="42" rx="6" fill="url(#steel)"/>
- ${dial(220, '#399feb')}${dial(308,'#eb5141')}${label(220,52,'LO')}${label(308,52,'HI')}
- <rect x="15" y="255" width="150" height="110" rx="13" fill="#233140" stroke="#657989" stroke-width="4"/>
- <rect x="23" y="265" width="134" height="25" rx="4" fill="#101923"/>${label(90,282,tool,13)}
- <circle cx="60" cy="326" r="29" fill="#090d12" stroke="#596775" stroke-width="4"/>
- ${[10,16,22].map(i=>`<circle cx="60" cy="326" r="${i}" stroke="#596775" fill="none"/>`).join('')}
- <rect x="107" y="307" width="30" height="38" rx="5" fill="#101721"/><circle cx="122" cy="324" r="8" fill="${r.step?'#58d9b0':'#667787'}"/>
- ${gauge?`<rect x="218" y="264" width="118" height="70" rx="12" fill="#d88925"/>`:`<rect x="250" y="233" width="52" height="42" rx="5" fill="none" stroke="url(#steel)" stroke-width="6"/>
- <rect x="227" y="258" width="98" height="85" rx="22" fill="url(#bodyTank)"/>
- <path d="M227 282Q227 257 252 257H300Q325 257 325 282Z" fill="${st===0?'#efbe32':'url(#bodyTank)'}"/>`}
- <rect x="231" y="288" width="90" height="23" rx="3" fill="#17202e"/>${label(276,303,tank)}
- <rect x="207" y="342" width="138" height="32" rx="5" fill="${onScale?'#56616b':'#182634'}"/>${label(276,363,display,13)}
- ${r.lines.map(([a,c],i)=>{
- const [x,y]=ports[a],[u,v]=ports[c],h=Math.max(y,v)+40+i*11
- const d=y===v?`M${x} ${y} C${x} ${h} ${u} ${h} ${u} ${v}`:
-   y<v?`M${x} ${y} C${x} 219 ${u} 164 ${u} ${v}`:
-   `M${x} ${y} C${x} 164 ${u} 219 ${u} ${v}`
- return ['#060a10',colors[a],'#ffffff55'].map((color,j)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${[10,6,1][j]}"/>`).join('')
- }).join('')}</svg>
+ const st=r.stage, gauge=st===2, scale=st===0||st===3,onScale=scale&&r.step>0
+ const tankX=scale&&!onScale?183:258
+ const targets={...ports,tank:[tankX,gauge?341:st===1?233:242,gauge?'Gauge':'Valve']}
+ const keys=Object.keys(targets).filter(k=>k!=='out'||st<2)
+ const fittings={gas:[140,159],liquid:[140,173],low:[242,160],service:[265,162],high:[287,160],
+   in:[[44,306],[20,325],[72,263],[72,263]][st],out:st?[139,325]:[66,306],tank:targets.tank}
+ const piece=(tile,x,y,w,name)=>`<div class="piece" role="img" aria-label="${name}" style="left:${x/3.6}%;top:${y/4.2}%;width:${w/3.6}%;background-position:${tile%3*50}% ${Math.floor(tile/3)*50}%"></div>`
+ const caption=(x,y,t,w=158)=>`<rect x="${x-w/2}" y="${y-15}" rx="5" width="${w}" height="22" fill="#0d151ff0"/><text x="${x}" y="${y}" font-size="12" fill="white" font-weight="600" text-anchor="middle">${t}</text>`
+ const shadow=(x,y,w)=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="13" fill="url(#padShadow)"/>`
+ const dial=(x,y)=>`<path transform="rotate(${[r.step>=10?0:110,r.step===5?145:0,r.step>=4?-32:0,r.step>=9&&r.step<=10?115:0][st]} ${x} ${y})" stroke="#101928" stroke-width="2.5" d="M${x} ${y}l-15 13"/>`
+ const hose=(a,c,i)=>{
+   const [x,y]=targets[a],[u,v]=targets[c]
+   const d=a==='gas'||a==='liquid'?`M${x} ${y} C${x-14} ${260+i*32} ${u} ${244+i*28} ${u} ${v}`:
+     `M${x} ${y} C${x} ${Math.max(y,v)+82} ${u+42} ${Math.max(y,v)+61} ${u} ${v}`
+   return ['#14101388','#292527',colors[a],'#fff7'].map((color,j)=>`<path d="${d}" transform="translate(0 ${[4,0,0,-1.4][j]})" fill="none" stroke="${color}" stroke-width="${[9,7,5,1][j]}"/>`).join('')
+ }
+ return `<div class="serviceBench">
+ <img class="padUnit" src="${photo}" alt="Isolated R-410A split system">
+ <svg viewBox="0 0 360 420" aria-hidden="true">
+ <defs><radialGradient id="padShadow"><stop stop-color="#170e06" stop-opacity=".81"/><stop offset="1" stop-color="#1b120a" stop-opacity="0"/></radialGradient>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".63" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+ <path d="M0 268L360 239M154 255L192 420" stroke="#41362d55" stroke-width="2"/>
+ <rect y="232" width="360" height="188" filter="url(#grain)" opacity=".45"/>
+ ${shadow(78,378,91)+shadow(tankX,scale?363:376,60)+(scale?shadow(267,384,100):'')}
+ </svg>
+ ${piece(2,194,28,142,'Manifold')}
+ ${scale?piece(5,192,303,164,'Refrigerant scale'):''}
+ ${piece([0,6,3,3][st],6,239,146,tool)}
+ ${piece([1,7,8,4][st],tankX-(gauge?52:72),gauge?248:st===1?231:220,gauge?104:144,tank)}
+ <svg viewBox="0 0 360 420" aria-hidden="true">
+ ${dial(236,94)+dial(295,94)}
+ ${keys.map(k=>`<path d="M${targets[k].slice(0,2)}L${fittings[k].slice(0,2)}" fill="none" stroke="#362d24" stroke-width="6"/><path d="M${targets[k].slice(0,2)}L${fittings[k].slice(0,2)}" stroke="#e9b45e" stroke-width="4"/>`).join('')}
+ ${r.lines.map(([a,c],i)=>hose(a,c,i)).join('')}
+ ${caption(65,19,'R-410A · OFF',111)}
+ ${gauge?`<rect x="238" y="266" width="40" height="22" fill="#a0ae85"/><text x="258" y="281" font-size="14" text-anchor="middle" fill="#182019">${r.step>4?'410':r.step>3?'350':'—'}</text>`:''}
+ ${caption(79,403,tool,150)+caption(266,403,tank,178)}
+ ${caption(269,372,display,117)}
+ </svg>
  ${keys.map(k=>{
- const [x,y,name]=ports[k]
- return `<button data-port="${k}" style="left:${x/3.6}%;top:${y/3.8}%;--ring:${colors[k]}" class="${r.lines.some(l=>l.includes(k))?'fitted':''}">${k==='tank'&&gauge?'Gauge':name}</button>`
+ const [x,y,name]=targets[k]
+ return `<button data-port="${k}" style="left:${x/3.6}%;top:${y/4.2}%;--ring:${colors[k]}" class="${r.lines.some(l=>l.includes(k))?'fitted':''}">${name}</button>`
  }).join('')}</div>`
 }
 export function recovery(photo,s,show,persist,done,practice=false){

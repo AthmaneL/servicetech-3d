@@ -42,7 +42,7 @@ export function build(root,location,inspect){
   }
   const plate=part(null,0,0,1)
   const base=part(null,0,-.22,0)
-  let rotor,burner,inducer,inducing=false,forceMotion=false
+  let siding,rotor,burner,inducer,inducing=false,forceMotion=false
   if(!indoor){
     box(base,0x777b82,0,-1.12,0,2.57,.14,2.57)
     box(base,frame,0,-.94,0,2.06,.12,2.06)
@@ -87,11 +87,32 @@ export function build(root,location,inspect){
     box(compressor,metal,-.16,-.25,.399,.23,.31,.02)
     const service=part('ports',.42,-.25,.7)
     for(let j=0;j<2;j++){
-      const y=-.54-.24*j,x=.47+.29*j
+      const y=-.78+.24*j,x=.47+.29*j
       pipe(compressor,copper,j?.044:.028,[-.16,.34,.03],[.08,.52,.05],[x,.24,.25],[x,y,.38],[x,y,.85])
       cylinder(service,brass,x,y,.97,.068,.33,pi/2)
       cylinder(service,brass,x,y+.07,1.03,.054,.15)
       cylinder(service,black,x,y,1.17,.045,.06,pi/2)
+    }
+    // 18 inches per world unit. The disconnect starts 40 inches beyond the lid.
+    const disconnect=part('disconnect')
+    siding=part(null)
+    for(let i=0;i<10;i++)box(siding,0x89929b,2.99,-1.06+i*.28,-1.4,2.36,.286,.075,-.13)
+    box(disconnect,frame,3.53,.94,-1.29,.39,.68,.15)
+    box(disconnect,metal,3.53,.95,-1.08,.54,.8,.32)
+    box(disconnect,frame,3.53,.94,-.908,.51,.76,.034)
+    box(disconnect,metal,3.53,1.35,-1.05,.59,.04,.42)
+    box(disconnect,black,3.83,.95,-1.06,.07,.32,.12,0,0,-.31)
+    screws(disconnect,3.53,.94,-.89,.21,.31)
+    // Weatherproof glands and flexible conduit to the service compartment.
+    cylinder(disconnect,metal,3.53,.5,-1.04,.079,.12)
+    cylinder(disconnect,metal,1.06,.49,.85,.078,.17,0,0,pi/2)
+    pipe(disconnect,0x737b85,.053,[3.53,.48,-1.04],[3.5,.26,-1],[3.25,.08,-.81],[2.45,-.08,.04],[1.56,.27,.76],[1.25,.48,.85],[1.09,.49,.85])
+    // A single line set. Leave the valve stubs exposed under the insulation.
+    for(let j=0;j<2;j++){
+      const y=-.78+.24*j,x=.47+.29*j
+      pipe(service,copper,j?.045:.026,[x,y,1.07],[x+.09,y,1.07],[x+.18,y,1.07])
+      pipe(service,j?0x202226:copper,j?.083:.026,[x+.18,y,1.07],[1.29,y,1.07],[1.6,y,.93],[2.04,y,.22],[2.42,y,-1.31])
+      cylinder(service,frame,2.42,y,-1.31,j?.118:.065,.06,pi/2)
     }
     const tray=part('contact',.5,0,.06)
     box(tray,metal,.62,.26,.737,.65,1.21,.05)
@@ -126,7 +147,7 @@ export function build(root,location,inspect){
     }
     const evap=part('evap',0,.52,0)
     box(evap,metal,0,1.85,-.06,1.47,.56,1.06)
-    for(let j=0;j<2;j++)pipe(evap,copper,.032+j*.012,[.25,1.72+.2*j,.4],[.29,1.72+.2*j,.68],[1.05,1.72+.2*j,.7])
+    for(let j=0;j<2;j++)pipe(evap,j?black:copper,j?.075:.032,[.25,1.72+.2*j,.4],[.29,1.72+.2*j,.68],[1.05,1.72+.2*j,.7])
     const filter=part('filter',-.6,0,0)
     box(filter,frame,-1.12,-.62,0,.72,1.8,1.02)
     box(filter,0xeee0cc,-1.12,-.44,.522,.72,.32,.019)
@@ -176,9 +197,10 @@ export function build(root,location,inspect){
   let exploded=false,t=0,goal=0,active=false,frameId,prev=0,pointer
   const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
   function reset(){
-    controls.target.set(0,indoor?0:-.16,0)
-    camera.position.set(indoor?2.2:3.1,indoor?1.56:3.06,indoor?7.34:5.3)
-    camera.position.multiplyScalar(1.14*Math.max(1, .94*root.clientHeight/root.clientWidth))
+    controls.target.set(indoor?0:1.27,indoor?0:.03,0)
+    camera.position.set(indoor?2.2:1.82,indoor?1.56:2.55,indoor?7.34:6.5)
+    camera.position.multiplyScalar(1.14*Math.max(1,(indoor ? .94 : 1.26)*root.clientHeight/root.clientWidth))
+    if(!indoor)camera.position.add(controls.target)
     controls.update()
   }
   function resize(){
@@ -203,6 +225,7 @@ export function build(root,location,inspect){
     }
     if(spin&&inducing)inducer.rotation.z+=dt*3
     if(spin&&active)rotor.rotation[indoor?'x':'y']+=dt*4
+    if(siding)siding.visible=camera.position.z>-.95
     renderer.render(scene,camera)
   }
   frameId=requestAnimationFrame(draw)

@@ -1,6 +1,6 @@
 import {createSession,tick,furnaceVisual,sequenceText,measureMicroamps} from './core/engine.js'
 import * as audio from './core/audio.js'
-import {cutaway} from './cutaway.js'
+import {cutaway,equipment} from './cutaway.js'
 import {$,icon,esc} from './ui.js'
 
 const faults={draft:'pressure_switch_open',igniter:'open_igniter',sensor:'dirty_flame_sensor'}
@@ -81,15 +81,15 @@ export function stopPlayback(){
  audio.setMuted(true)
  audio.syncEquipmentSound({})
 }
-export function playback(show,{current,record='',sound=false}={}){
- let type=current?.type||'furnace',index=0,frames,playing=false,delay=2200
+export function playback(show,{current,record='',sound=false,photo}={}){
+ let diagram=false,type=current?.type||'furnace',index=0,frames,playing=false,delay=2200
  show('playback','Sequence of operation',`<div class="seqLab">
  <div class="seqControls">${current?'':`<select id="systemType" aria-label="Equipment"><option value="furnace">Gas furnace</option><option value="split">Split AC</option><option value="pump">Heat pump</option></select>`}
  <select id="trial" aria-label="Operating condition"></select>
  <button id="seqAudio" aria-label="Equipment sound"></button></div>
  <div id="cutStage"></div>
  <div class="seqPanel">
- <div class="seqRead"><small id="seqTime"></small><h3 id="seqTitle"></h3><div id="seqCaption"></div></div>
+ <div class="seqRead"><button id="equipmentView">Diagram</button><small id="seqTime"></small><h3 id="seqTitle"></h3><div id="seqCaption"></div></div>
  <input type="range" id="seek" aria-label="Sequence step" min="0" step="1" value="0">
  <div class="transport">
  <button id="previousEvent" aria-label="Previous step">‹</button>
@@ -106,7 +106,13 @@ export function playback(show,{current,record='',sound=false}={}){
    clearTimeout(timer)
    const v=frames[index]
    if(index===frames.length-1)playing=false
-   lab.innerHTML=cutaway(v)
+   if(lab.frame!==v||lab.diagram!==diagram){
+     lab.innerHTML=diagram?cutaway(v):equipment(v,delay,photo)
+     lab.frame=v;lab.diagram=diagram
+   }
+   if(v.stage==='igniter'&&v.igniter){
+     for(const el of lab.querySelectorAll('.element'))el.style.setProperty('--heat-time',delay*.91+'ms')
+   }
    $('seqTime').textContent=`Step ${index+1} / ${frames.length}   ·   ${v.time} s${v.blocked?'   ·   Stopped':''}`
    $('seqTitle').textContent=v.title
    $('seqTitle').style.color=v.blocked?'#ff897e':'#fff'
@@ -159,6 +165,11 @@ export function playback(show,{current,record='',sound=false}={}){
  $('speed').onclick=()=>{
    delay=delay===2200?1100:delay===1100?4400:2200
    $('speed').textContent=(2200/delay)+'×';paint()
+ }
+ $('equipmentView').onclick=()=>{
+   diagram=!diagram
+   $('equipmentView').textContent=diagram?'Equipment':'Diagram'
+   paint()
  }
  $('seqAudio').onclick=()=>{
    try{audio.unlockAudio();sound=!sound;paint()}catch{$('seqAudio').textContent='Unavailable'}

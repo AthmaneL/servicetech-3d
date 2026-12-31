@@ -284,7 +284,6 @@ body.focus #stage{height:calc(100dvh - 70px)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* Narrow views retain the separate Power control instead of an occluded target. */
-.cropped [data-act="part:disconnect"]{display:none}
 @media(max-width:550px){
 #tools{justify-content:space-between;gap:0;padding:4px 1px}
 #tools button{min-width:0;font-size:clamp(8px,2.5vw,10px);flex:1}
@@ -459,3 +458,52 @@ dialog.large.seqDialog{width:min(915px,97vw);max-height:96dvh}
  .seqRead{min-height:96px}
  #seqCaption{font-size:13px}
 }
+
+/* The ceramic stays cold. Only the resistive element incandesces. */
+.cutaway.cabinet{background:#897967 url(cabinet.webp) center/cover}
+.element .hsi,.element .bloom{animation:hsiHeat var(--heat-time) linear var(--heat-delay,0s) both;animation-play-state:var(--heat-mode,running)}
+.element .bloom{animation-name:heatSpill}
+.element.cooling .hsi,.element.cooling .bloom{animation-direction:reverse;animation-play-state:running;animation-duration:1.1s}
+@keyframes hsiHeat{
+ 0%{stroke:#464141}
+ 19%{stroke:#922313}
+ 43%{stroke:#ff4614}
+ 75%{stroke:#ffb431}
+ 100%{stroke:#ffffd9}
+}
+@keyframes heatSpill{0%,12%{opacity:0}55%{opacity:.57}100%{opacity:1}}
+#equipmentView{float:right;font-size:12px;min-height:36px;padding:6px 10px;border:1px solid #495562;background:#212c39;color:#f2f7fc}
+#seqTitle{overflow-wrap:break-word}
+#viewport.outdoorTools,.outdoorTools .zoom{flex-direction:row;align-items:center}
+.outdoorTools .zoom button+button{border-top:none;border-left:1px solid #ffffff20}
+@media(max-width:1100px){
+ #viewport.outdoorTools{top:52px}
+ #viewport.outdoorTools .ib{height:34px;width:34px}
+}
+@media(max-width:520px){
+ #stage:has(.outdoorTools){min-height:414px}
+ #viewport.outdoorTools{right:50%;transform:translateX(50%)}
+ .outdoorTools .view3d{white-space:nowrap}
+}
+.stat .stat{padding:16px 18px 10px;background:linear-gradient(155deg,#fffef9,#e4e2dc 80%,#cdcac2);border:2px solid #e7e2da;box-shadow:0 2px 0 #aaa8a3,0 9px 0 #bbb8b1,3px 17px 22px #291d1166,inset 1px 2px 4px white}
+.stat small{font:bold 15px Inter,sans-serif;text-transform:none;letter-spacing:.02em}
+.face,.switches{display:flex;gap:9px;margin-top:12px}
+.stat .lcd{background:linear-gradient(125deg,#d4e2cb,#b3c9ac);flex:1;display:grid;grid-template-columns:1.25fr 1fr;border:5px solid #54554f;border-radius:10px;padding:9px 4px;color:#243127;font:13px Plex,monospace;box-shadow:inset 2px 4px 7px #212a1e50}
+.lcd.blank{background:#9aa093}
+.lcd strong,.lcd b{display:block;font:48px Plex,monospace;letter-spacing:-.08em}
+.lcd b{font-size:32px;margin:7px auto}
+.lcd div:last-child{grid-column:1/-1;border-top:1px solid #41553c42;padding-top:6px}
+.face>div:last-child{display:grid;gap:9px}
+.stat .stat button{color:#393a36;background:linear-gradient(#fffefa,#e5e3dd);box-shadow:0 3px 1px #989793,0 0 0 1px #bebbb5;border-radius:9px;font-weight:650;padding:0;min-height:41px}
+.face button{width:48px;font-size:21px}
+.switches button{flex:1;font-size:13px}
+.switches button:last-child{flex:1.65}
+.stat .stat button.selected,.stat .stat button:active{box-shadow:inset 0 2px 5px #322f2766;background:#cdcac3}
+.stat .stat p{margin:11px 0 0}
+.serviceBench{aspect-ratio:360/420;background:linear-gradient(125deg,#8f837a,#d9cbbc 80%,#c9b9a8)}
+.serviceBench .padUnit{position:absolute;width:100%;top:0;left:0;mask-image:linear-gradient(black 95%,transparent);-webkit-mask-image:linear-gradient(black 95%,transparent)}
+.serviceBench>svg{position:absolute;inset:0;pointer-events:none}
+.piece{position:absolute;background:url(rig.webp) no-repeat;background-size:300% 300%;aspect-ratio:1;filter:drop-shadow(3px 4px 3px #130f0c55);clip-path:inset(1%)}
+.serviceBench button{height:10.4%;width:14.4%;border-radius:12px;background:#101722e8;box-shadow:0 2px 3px #0005}
+.serviceBench button:before{width:12px;height:12px;border-width:3px}
+.stat fieldset{border:0;padding:0;margin:0;min-width:0}

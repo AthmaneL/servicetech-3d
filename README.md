@@ -6,7 +6,11 @@ See [residential training notes](docs/RESIDENTIAL.md) for the model, coach, scor
 
 ## Training center
 
-Watch the [interactive sequence of operation](mobile.html#sequence) or [22-second furnace cycle](lab/heating-cycle.mp4).
+Watch the [interactive sequence of operation](mobile.html#sequence) or [22-second furnace cycle](lab/heating-cycle.mp4). On step 4 the inset magnifies the hot-surface igniter. Compare the normal cycle with **Igniter stays cold** or tap **Diagram** for the controls. Playback timing is accelerated. The Academy furnace uses the board timer.
+
+Open the [outdoor unit](mobile.html#outdoor), [thermostat](mobile.html#thermostat), or [recovery and charging practice](mobile.html#recovery) directly. The wall disconnect spacing is a design choice for this simulated installation. The thermostat operates in the season of the current call. The simulated service pad uses prescribed connections and transfers.
+
+Rebuild the portable page with `node portable.cjs` using esbuild 0.25.12. Regenerate the portrait clip with `node scripts/portrait.cjs` using Playwright Chromium and ffmpeg.
 
 Use **Service calls** or open `mobile.html#residential` to search all 28 residential exercises by equipment, symptom or call number. Simulator jobs and Academy cases keep separate progress. In an Academy case, expand **Where should I test?** to select a suggested instrument and test points. Record each measurement yourself. The blind assessment stays separate.
 

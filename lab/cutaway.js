@@ -103,3 +103,73 @@ function cooling(v){
 export function cutaway(v){
  return `<svg class="cutaway" viewBox="0 0 400 394" role="img" aria-label="Residential ${v.type} cutaway" data-running="${['inducer','igniter','gas','flame','blower','fan','compressor'].filter(k=>v[k]).join(' ')}">${defs}${thermostat(v)}${v.type==='furnace'?heat(v):cooling(v)}</svg>`
 }
+
+// Replay compresses the warm-up into one event. The live station samples the
+// same color curve at the fraction of the board's warm-up interval elapsed.
+export function hotSurface(v,duration=0){
+ const heating=v.igniter&&v.stage==='igniter',cooling=v.stage==='heat-delay'
+ const progress=v.igniter?v.igniterHeat:0
+ const timing=heating&&duration?`--heat-time:${duration*.91}ms`:
+   `--heat-time:1s;--heat-delay:-${progress}s;--heat-mode:paused`
+ const shape='M0 0 V-24 q0 -5 4 -5 H9 q4 0 4 5 v16 q0 3 -3 3 q-3 0 -3 -3 v-13'
+ return `<g class="element${cooling?' cooling':''}" style="${timing}">
+ <rect x="-5" y="-1" width="10" height="21" rx="2" fill="#eee9db" stroke="#938777"/>
+ ${line(shape,'#1b1717',5)}
+ <circle class="bloom" cx="7" cy="-17" r="51" fill="url(#radiance)"/>
+ ${line(shape,'#48403e',3.8,'hsi')}</g>`
+}
+export const radiance='<radialGradient id="radiance"><stop stop-color="#ffca59"/><stop offset=".37" stop-color="#ff700a" stop-opacity=".69"/><stop offset="1" stop-color="#ff3500" stop-opacity="0"/></radialGradient>'
+function controlFace(v){
+ const on=v.power!==false,request=v.call,mode=v.type==='split'?'Cool':'Heat'
+ const target=v.target??(mode==='Cool'?72:70),room=v.room??(request?mode==='Cool'?78:64:target)
+ return `<g transform="translate(17 22)">
+ ${box(3,6,163,118,'#0004','none',17)+box(0,4,163,116,'#a39e95','none',17)+box(0,0,163,115,'#f7f5ef','#e4e0d6',17)}
+ ${label(80,18,'ServiceTech','#505457',13)}
+ ${box(12,25,108,77,'#52534e')+box(15,28,102,71,on?'#c8d8bc':'#99a093')}
+ ${on?label(38,44,'Inside','#283126',13)+label(44,76,room+'°','#1f2b20',33)+label(92,44,'Set','#273423',13)+label(94,67,target+'°','#273423',19)+label(65,92,request?mode+' on':'Standby','#273423',14):''}
+ ${[0,1].map(i=>box(126,25+i*41,28,35,'#e6e4dd','#c8c3be',8)+label(140,48+i*41,i?'▼':'▲','#464744',14)).join('')}</g>`
+}
+function furnacePhoto(v,duration){
+ const lit=v.gas&&v.flame
+ const zoom=['igniter','gas','igniter-fail'].includes(v.stage)
+ const status=[['Inducer',v.inducer],['Draft proven',v.pressureClosed],['Igniter',v.igniter],['Gas valve',v.gas],['Burners',lit],['Blower',v.blower]]
+ return controlFace(v)+
+ `<defs>${radiance}</defs>
+ ${v.inducer?rotor(342,90,29,true,true):''}
+ ${v.blower?rotor(477,485,55,true,true)+many(2,i=>air(383+i*183,545,410)):''}
+ ${lit?many(4,i=>`<g transform="translate(${[291,369,448,527][i]} 260)">
+ <g class="blueFire" style="animation-delay:-${i*59}ms"><path d="M-14 0 Q-16 -24 -26 -55 Q-4 -39 -3 -60 Q8 -40 23 -53 Q14 -17 14 0Z" fill="url(#burn)"/>
+ <ellipse rx="14" ry="8" fill="#2272ff" stroke="#86faff" stroke-width="2"/>
+ ${many(6,j=>`<path d="M${j*4-12} 0q2 -${30+j%3*7} 4 0" fill="#82eaff"/>`)}</g></g>`):''}
+ <g transform="translate(251 250) rotate(28)">${hotSurface(v,duration)}</g>
+ ${v.gas?dot(409,356,9,ok,'#143f35'):''}
+ ${v.power!==false?dot(313,467,4,ok):''}
+ ${zoom?`${line('M153 235 H221 L259 229','#ffe5ac',2)}
+ ${dot(97,229,69,'#191820','#fff4d7')+dot(97,229,61,'#292424','#4a4a4d')}
+ <g transform="translate(74 263) scale(2.45)">${hotSurface(v,duration)}</g>
+ ${box(27,285,142,30,'#141921')+label(98,306,'Igniter · 2.5×',white,18)}`:''}
+ ${box(12,337,178,248,'#111823ef','#65717d',13)}
+ ${status.map(([t,on],i)=>dot(33,365+33*i,6,on?ok:'#515969')+label(50,372+33*i,t,on?white:idle,19,'start')).join('')}
+ ${line('M26 547H176','#465364')+label(100,573,lit?(v.signal??0).toFixed(1)+' µA':'No flame',lit?v.signal<1?red:ok:idle,19)}`
+}
+function condenserPhoto(v,photo){
+ const heat=v.type==='pump'&&!v.reverse
+ return `<image href="${photo}" width="600" height="400"/>
+ ${v.fan?`<g transform="translate(160 57) scale(1 .174)">${rotor(0,0,96,true)}</g>${many(3,i=>air(107+i*51,40,11,heat?blue:hot))}`:''}
+ ${line('M278 86V53 M280 69H518 M518 53V86','#242a30',3)}
+ ${box(326,52,144,33,'#18222c')+label(398,75,'3 ft minimum',white,19)}
+ ${box(340,134,116,32,'#19222a')+label(398,156,'Power whip',white,18)+line('M398 166v19','#18222c',3)}
+ ${box(278,220,217,31,'#101920')+label(386,242,heat?'Insulated vapor line':'Insulated suction',blue,19)}
+ ${box(360,304,145,31,'#101920')+label(432,326,'Liquid line','#ffb16a',19)}
+ ${v.compressor?line(heat?'M252 271L555 280':'M555 280L252 271',heat?hot:blue,4,'travelling')+line(heat?'M555 292L252 289':'M252 289L555 292',hot,3,'travelling'):''}
+ <g transform="translate(0 410)">${controlFace(v)}</g>
+ ${[['Contactor',v.closed],['Compressor',v.compressor],['Outdoor fan',v.fan],['Indoor blower',v.blower]].map(([t,on],i)=>{
+ const x=200+i%2*195,y=437+Math.floor(i/2)*64
+ return box(x,y,181,52,'#1d2b38')+dot(x+18,y+26,6,on?ok:'#66717d')+label(x+34,y+33,t,on?white:idle,19,'start')
+ }).join('')}
+ ${label(300,583,v.type==='pump'?v.defrost?'Defrost · reversing valve energized':'Heat pump · heating':'Split system · cooling',idle,19)}`
+}
+export function equipment(v,duration=0,photo='lab/out.webp'){
+ const furnace=v.type==='furnace'
+ return `<svg class="cutaway installed ${furnace?'cabinet':'condenser'}" viewBox="0 0 600 600" role="img" aria-label="Residential ${v.type} equipment" data-running="${['inducer','igniter','gas','flame','blower','fan','compressor'].filter(k=>v[k]).join(' ')}">${defs}${furnace?furnacePhoto(v,duration):condenserPhoto(v,photo)}</svg>`
+}

@@ -24,7 +24,7 @@ const tools={
 }
 const places={out:['fan','Outdoor unit'],in:['house','Indoor unit'],stat:['thermometer','Thermostat']}
 const parts={
-  out:{fan:[51,20,'Condenser fan'],coil:[40,55,'Condenser coil'],cap:[61.5,40,'Run capacitor'],contact:[65,46,'Contactor'],ports:[63,65,'Service ports'],disconnect:[79,28,'Disconnect']},
+  out:{fan:[26.5,14,'Condenser fan'],coil:[16,54,'Condenser coil'],cap:[36,31,'Run capacitor'],contact:[36.5,46,'Contactor'],ports:[39,69,'Service ports'],disconnect:[91.5,17,'Disconnect']},
   in:{pan:[60,24,'Drain safety'],inducer:[47.8,43.8,'Inducer'],filter:[32,59,'Return filter'],sequence:[52,31,'Burner assembly'],draft:[58,45,'Draft switch'],board:[51,56,'Control board'],vent:[55,77,'Blower'],evap:[57,18,'Evaporator coil']}
 }
 let place=home(),tool='inspect',zoom=1,dx=0,dy=0,points=true,full=false,three=null,loading=0
@@ -65,6 +65,7 @@ function status(){
   const p=plant(s)
   $('status').innerHTML=`<div class="glass badge"><i class="dot ${s.power?'':'off'}"></i>${s.power?!p.board?'No R power':p.call?'System on':'Standby':'Isolated'}</div><div class="glass badge">${icon(heatCall(s.id)?'flame':'sun',17)}${s.outside}°F outside</div>`
   $('places').innerHTML=Object.entries(places).map(([id,[ic,label]])=>b('place:'+id,label,ic,place===id?'on':'','aria-pressed="'+(id===place)+'"')).join('')
+  $('viewport').classList.toggle('outdoorTools',place==='out')
   $('viewport').innerHTML=(place==='stat'?'':`
     ${b('three',three?'Photo':'3D',three?'image':'box','glass view3d')}
     ${three?ib('explode','layers-3','Explode or reassemble unit','glass')+ib('cover','package-open','Remove or replace panels','glass'):ib('points',points?'eye':'eye-off','Toggle inspection points','glass')}
@@ -74,8 +75,7 @@ function fit(){
   const pic=$('photo')
   if(!pic)return
   const w=$('scene').clientWidth,h=$('scene').clientHeight
-  const size=Math.min(Math.max(w,h*1.5),h*1.83,w*1.99)
-  pic.classList.toggle('cropped',size*.29>w/2-65)
+  const size=place==='out'?Math.min(w,(h-114)*1.5):Math.min(Math.max(w,h*1.5),h*1.83,w*1.99)
   pic.style.width=size+'px'
   dx=Math.max(-Math.abs(size*zoom-w)/2,Math.min(dx,Math.abs(size*zoom-w)/2))
   dy=Math.max(-Math.abs(size*zoom/1.5-h)/2,Math.min(dy,Math.abs(size*zoom/1.5-h)/2))
@@ -85,11 +85,14 @@ function fit(){
 new ResizeObserver(fit).observe($('scene'))
 function thermostat(){
   const p=plant(s)
-  if(!p.board)return '<div class="stat"><small>ServiceTech / T1</small><div class="display" style="height:170px"></div><p>Display blank · no battery backup</p></div>'
-  return `<div class="stat"><small>ServiceTech / T1</small><div class="display"><span>Room</span><strong>${s.inside}°</strong><span>${s.power?p.call?s.mode+' demand':'Standby':'Offline'}</span></div>
-    <div class="set">${ib('set:-1','minus','Lower setpoint')}<b>Set to ${s.target}°F</b>${ib('set:1','plus','Raise setpoint')}</div>
-    <div class="seg">${['Off','Cool','Heat'].map(t=>b('hvac:'+t,t,'',t===s.mode?'on':'',t!=='Off'&&t!==(heatCall(s.id)?'Heat':'Cool')?'disabled':'')).join('')}</div>
-    <p>Season lock · ${heatCall(s.id)?'Heating':'Cooling'} fixture</p></div>`
+  const panel=p.board?`<div class="lcd"><div>Inside<strong>${s.inside}°</strong></div>
+    <div>Set to<b>${s.target}°</b></div>
+    <div>${p.call?s.mode+' on':s.mode==='Off'?'System off':'Standby'} · Fan ${s.fanOn?'On':'Auto'}</div></div>`:'<div class="lcd blank" aria-label="Blank display"></div>'
+  return `<div class="stat"><small>ServiceTech</small><fieldset ${p.board?'':'disabled'}><div class="face">${panel}
+    <div>${b('set:1','▲','','','aria-label="Raise setpoint"')}${b('set:-1','▼','','','aria-label="Lower setpoint"')}</div></div>
+    <div class="switches">${['Off','Cool','Heat'].map(t=>b('hvac:'+t,t,'',t===s.mode?'selected':'',t!=='Off'&&t!==(heatCall(s.id)?'Heat':'Cool')?'disabled':'')).join('')}
+    ${b('fanOn','Fan '+(s.fanOn?'On':'Auto'),'','','aria-pressed="'+!!s.fanOn+'"')}</div></fieldset>
+    <p>${p.board?(heatCall(s.id)?'Heating':'Cooling')+' fixture · °F':'Display blank · no battery backup'}</p></div>`
 }
 function scene(){
   machinery(sound,place,plant(s))
@@ -130,7 +133,7 @@ function part(key){
     cap:['Dual run · 45/5 µF ±6%. Check the fan section between COM and FAN with power isolated.',b('test:µF','Test capacitance','zap','primary')],
     contact:[p.closed?'Contacts pulled in.':'Contacts open.',b('test:VAC','Test voltage','zap','primary')],
     ports:['R-410A · insulated suction line and smaller liquid line.',b('tool:gauges','Connect gauges','gauge','primary')],
-    disconnect:[s.power?'Simulated feeds energized.':'Both feeds isolated.',b('power','System power','circle-power','primary')],
+    disconnect:['The wall disconnect is over 3 ft from this condenser. A flexible whip feeds the outdoor unit. '+(s.power?'Simulated feeds energized.':'Both feeds isolated.'),b('power','System power','circle-power','primary')],
     filter:[p.values.filter,record('filter')],sequence:[p.stage,b('sequence','Replay sequence','play','primary')],
     draft:['Switch setpoint −0.90 in. w.c.',b('tool:air','Check draft','wind','primary')],
     board:['24 VAC control · R, C, Y, W',b('test:VAC','Open meter','zap','primary')],
@@ -216,7 +219,7 @@ function sequence(demo=false){
   }
   machinery(false,place,p)
   const current=demo?null:{type:heatCall(s.id)?'furnace':'split',fault:p.fault==='drop'&&p.closed?'normal':p.fault}
-  playback(show,{current,sound,record:!demo&&p.heating?record('sequence'):''})
+  playback(show,{current,sound,photo:'lab/out.webp',record:!demo&&p.heating?record('sequence'):''})
 }
 function calls(){
   const assessing=s.exam&&!closed()
@@ -429,7 +432,7 @@ function action(cmd){
     case 'practice':practiceBench();break
     case 'studio':machinery(false,place,plant(s));studio(v,show,'lab/out.webp');break
     case 'sim':close();clearView();place=home();render();break
-    case 'fanOn':s.fanOn=!s.fanOn;render();part('board');break
+    case 'fanOn':s.fanOn=!s.fanOn;render();if(place!=='stat')part('board');break
     case 'clamp':m.indoor=v==='in';m.mode='A';meterReset();instrument('meter');break
     case 'ampQuick':action('clamp:'+place);break
     case 'runAudio':case 'sound':
@@ -538,6 +541,9 @@ $('scene').addEventListener('wheel',e=>{
   e.preventDefault();scale(e.deltaY>0?.91:1.1)
 },{passive:false})
 render()
+if(location.hash==='#outdoor')action('place:out')
+if(location.hash==='#recovery')action('practice')
+if(location.hash==='#thermostat')action('place:stat')
 if(location.hash==='#sequence')sequence(true)
 if(location.hash==='#residential')calls()
 if(location.hash==='#academy')action('studio:home')
