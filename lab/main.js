@@ -1,9 +1,11 @@
+import {leavePad} from './pad.js'
 import {playback,stopPlayback} from './playback.js'
 import {leaveStation} from './academy.js'
 import {directory,bindDirectory} from './residential.js'
 import {studio,guidedCases} from './studio.js'
 import {recovery as renderRig} from './recovery.js'
-import {bench,motors} from './bench.js'
+import {freshMeter,manualMeter} from './dmm.js'
+import {motors} from './bench.js'
 import {wiring,mapState,selectMap,route} from './maps.js'
 import {animate,machinery,bindClamp,discharge} from './live.js'
 import {ids,cases,heatCall,start,plant,measured,names,isolated,sample,missing,score,timeLeft} from './plant.js'
@@ -28,6 +30,7 @@ const parts={
   in:{pan:[60,24,'Drain safety'],inducer:[47.8,43.8,'Inducer'],filter:[32,59,'Return filter'],sequence:[52,31,'Burner assembly'],draft:[58,45,'Draft switch'],board:[51,56,'Control board'],vent:[55,77,'Blower'],evap:[57,18,'Evaporator coil']}
 }
 let place=home(),tool='inspect',zoom=1,dx=0,dy=0,points=true,full=false,three=null,loading=0
+let hand=freshMeter()
 let m={mode:'VAC',points:[],active:0},connections=[],panel='',peek='',timer,ctx
 const job=()=>cases[s.id],persist=()=>write('job',s)
 const number=id=>1042+ids.indexOf(id)
@@ -56,7 +59,7 @@ function rail(){
   $('tools').innerHTML='<small>Tools</small>'+Object.entries(tools).map(([id,[ic,name]])=>b('tool:'+id,name,ic,id===tool?'current':'','aria-pressed="'+(id===tool)+'"')).join('')+
     b('power','Power','circle-power','power '+(s.power?'live':'off'),'title="System power and isolation"')
 }
-function meterReset(){m.points=[];m.active=0}
+function meterReset(){m.points=[];m.active=0;hand.tips=[];hand.active=0}
 function status(){
   if(!$('runLab'))$('stage').insertAdjacentHTML('beforeend','<div id="runLab"></div>')
   $('runLab').style.display=place==='stat'?'none':'flex'
@@ -122,8 +125,12 @@ async function model(){
   }catch(e){console.error(e);clearView();scene();notify('3D needs WebGL 2. Photo inspection remains available.')}
 }
 function hidePeek(){peek='';$('peek').hidden=true;$('peek').innerHTML=''}
+function handsOn(){
+  hidePeek();tool='meter';rail()
+  manualMeter(s,hand,show,()=>{if(!closed()){s.blocks++;persist()}})
+}
 function part(key){
-  if(key==='contact'||key==='board'||key==='cap'){hidePeek();bench(key,s,show);return}
+  if(key==='contact'||key==='board'||key==='cap'){hand=freshMeter(key,true);handsOn();return}
   const p=plant(s)
   const d=discharge(s,p)
   const detail={
@@ -173,6 +180,7 @@ setInterval(()=>{
 },1000)
 function render(){header();rail();scene();work();persist()}
 function show(type,title,content,large=false){
+  if(panel==='rig'&&type!=='rig')leavePad()
   if(type!=='studio'&&panel==='studio')leaveStation(true)
   if(panel==='playback')stopPlayback()
   panel=type
@@ -181,17 +189,18 @@ function show(type,title,content,large=false){
   if(!modal.open)modal.showModal()
   modal.querySelector('.body').scrollTop=0
 }
-function close(){if(panel==='playback')stopPlayback();leaveStation(true);modal.close();panel='';tool='inspect';rail()}
+function close(){leavePad();if(panel==='playback')stopPlayback();leaveStation(true);modal.close();panel='';tool='inspect';rail()}
 modal.oncancel=e=>{e.preventDefault();close()}
 modal.onclick=e=>{if(e.target===modal){
   const r=modal.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()
 }}
-function instrument(id){
+function instrument(id,quick=false){
+  if(id==='meter'&&!quick&&m.mode!=='A')return handsOn()
   hidePeek();tool=id;rail()
   if(id==='inspect'){close();points=true;scene();return}
   const content={meter:()=>meter(s,m),air:()=>air(s),temp:()=>temp(s),gauges:()=>gauges(s,connections),wiring:()=>wiring(s)}
-  show(id,icon(tools[id][0])+({meter:'Digital multimeter',gauges:'Digital manifold',temp:'Temperature probes',air:'Airflow & pressure',wiring:'System schematics'})[id],content[id]()+(id==='gauges'?b('studio:pt','P–T calculator','gauge','wide secondary'):'')+(id==='wiring'?'':b('tool:wiring','System schematics','network','secondary wide')))
+  show(id,icon(tools[id][0])+({meter:'Digital multimeter',gauges:'Digital manifold',temp:'Temperature probes',air:'Airflow & pressure',wiring:'System schematics'})[id],(id==='meter'?b('manualMeter','Manual dial & probes','zap','secondary wide'):'')+content[id]()+(id==='gauges'?b('studio:pt','P–T calculator','gauge','wide secondary'):'')+(id==='wiring'?'':b('tool:wiring','System schematics','network','secondary wide')))
   if(id==='meter')bindClamp(plant(s),record)
 }
 function save(key){
@@ -242,7 +251,7 @@ function links(){
 function begin(id){
   const exam=id==='exam'
   s=start(exam?ids[Math.floor(Math.random()*ids.length)]:id,exam,exam?Math.floor(Math.random()*9)-4:0)
-  place=home();clearView();connections=[];points=true;m={mode:'VAC',points:[],active:0}
+  place=home();clearView();hand=freshMeter();connections=[];points=true;m={mode:'VAC',points:[],active:0}
   full=false;document.body.classList.remove('focus');close();render()
 }
 const drills=[
@@ -315,8 +324,8 @@ function ask(q){
 }
 const recovery=(...args)=>renderRig('lab/out.webp',...args)
 let practice
-function practiceBench(){
-  practice??={rig:{extra:8,actions:[]}}
+function practiceBench(three=false){
+  practice??={rig:{three,extra:8,actions:[]}}
   recovery(practice,show,()=>{},()=>{
     show('studio','Practice complete',row('Recovered','68 oz')+row('Decay check','410 microns')+row('Charged',104+practice.rig.extra+' oz')+b('practice','Practice again','play','primary wide')+b('studio:home','Academy','arrow-left','secondary wide'))
     practice=null
@@ -420,7 +429,7 @@ function probe(t){
     m.points[m.active]=t;m.active=1-m.active
   }
   if(s.power&&isolated(measured(m.mode,m.points))&&!closed()){s.blocks++;persist()}
-  instrument('meter')
+  instrument('meter',true)
 }
 function scale(k){
   if(three)return three.scale(k)
@@ -429,11 +438,13 @@ function scale(k){
 function action(cmd){
   const [a,v]=cmd.split(':')
   switch(a){
+    case 'manualMeter':handsOn();break
+    case 'quickMeter':instrument('meter',true);break
     case 'practice':practiceBench();break
     case 'studio':machinery(false,place,plant(s));studio(v,show,'lab/out.webp');break
     case 'sim':close();clearView();place=home();render();break
     case 'fanOn':s.fanOn=!s.fanOn;render();if(place!=='stat')part('board');break
-    case 'clamp':m.indoor=v==='in';m.mode='A';meterReset();instrument('meter');break
+    case 'clamp':if(panel==='manual'){hand.indoor=v==='in';handsOn();break}m.indoor=v==='in';m.mode='A';meterReset();instrument('meter',true);break
     case 'ampQuick':action('clamp:'+place);break
     case 'runAudio':case 'sound':
       sound=!sound
@@ -464,7 +475,7 @@ function action(cmd){
     case 'point':mapState.key=v;instrument('wiring');break
     case 'trace':{
       const test=route(v)
-      if(test.mode){m={mode:test.mode,points:test.points,active:0};instrument('meter')}
+      if(test.mode){m={mode:test.mode,points:test.points,active:0};instrument('meter',true)}
       else if(test.tool==='sequence')sequence()
       else instrument(test.tool)
       break
@@ -487,8 +498,8 @@ function action(cmd){
     case 'capOff':if(s.power)action('toggle');part('cap');break
     case 'power':isolation();break
     case 'toggle':if(s.rig&&s.phase==='test')return diagnosis();s.power=!s.power;meterReset();close();render();notify(s.power?'System restored':'Isolation complete · zero energy verified');break
-    case 'test':case 'mode':m.indoor=place==='in';m.mode=v;meterReset();instrument('meter');break
-    case 'lead':m.active=Number(v);instrument('meter');break
+    case 'test':case 'mode':m.indoor=place==='in';m.mode=v;meterReset();instrument('meter',true);break
+    case 'lead':m.active=Number(v);instrument('meter',true);break
     case 'pin':probe(v);break
     case 'hose':connections=connections.includes(v)?connections.filter(x=>x!==v):[...connections,v];instrument('gauges');break
     case 'currentSeq':case 'sequence':sequence();break
@@ -541,6 +552,8 @@ $('scene').addEventListener('wheel',e=>{
   e.preventDefault();scale(e.deltaY>0?.91:1.1)
 },{passive:false})
 render()
+if(location.hash==='#tools3d')practiceBench(true)
+if(location.hash==='#meter')handsOn()
 if(location.hash==='#outdoor')action('place:out')
 if(location.hash==='#recovery')action('practice')
 if(location.hash==='#thermostat')action('place:stat')

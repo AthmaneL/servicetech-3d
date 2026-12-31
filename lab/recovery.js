@@ -1,3 +1,4 @@
+import {mountPad,leavePad} from './pad.js'
 import {$,b,row} from './ui.js'
 
 // Each station starts with the previous station's isolated connections removed.
@@ -73,6 +74,18 @@ function scene(photo,r,tool,tank,display){
  return `<button data-port="${k}" style="left:${x/3.6}%;top:${y/4.2}%;--ring:${colors[k]}" class="${r.lines.some(l=>l.includes(k))?'fitted':''}">${name}</button>`
  }).join('')}</div>`
 }
+function padScene(r){
+ const keys=Object.keys(ports).filter(k=>k!=='out'||r.stage<2)
+ return `<div class="padArea">
+ <div id="padWorld"><svg id="padTethers" aria-hidden="true"></svg>
+ ${keys.map(k=>`<button type="button" data-port="${k}" style="--ring:${colors[k]}" class="${r.lines.some(l=>l.includes(k))?'fitted':''}">${k==='tank'&&r.stage===2?'Gauge':ports[k][2]}</button>`).join('')}
+ <div id="padMass"></div>
+ <div class="padZoom"><button id="padIn" aria-label="Zoom in">+</button><button id="padOut" aria-label="Zoom out">−</button></div>
+ </div>
+ <div class="padMenu"><button id="padMode"></button><button id="padView">Recenter</button><button id="padReset">Reset tools</button></div>
+ <div class="padMenu"><select id="padSelect" aria-label="Selected tool"></select><label>Lift<input id="elevation" type="range" min="0" max="2.8" step=".01"></label><label>Turn<input id="spinPad" type="range" min="-3.15" max="3.15" step=".01"></label></div>
+ <div id="padHelp"></div></div>`
+}
 export function recovery(photo,s,show,persist,done,practice=false){
  const r=s.rig
  if(!r.lines)Object.assign(r,{stage:0,step:0,actions:[],lines:[]})
@@ -90,7 +103,8 @@ export function recovery(photo,s,show,persist,done,practice=false){
  show('rig','Recovery & charging',`<div class="benchWrap">
  <small>${practice?'Practice':'Work order'} · ${stage+1}/4 · ${name} · Step ${step+1} of ${steps.length}</small>
  <progress style="width:100%;accent-color:#ff863e" value="${step}" max="${steps.length}"></progress>
- ${scene(photo,r,tool,tank,display)}
+ <div class="padMenu"><button id="photoRig" aria-pressed="${!r.three}">Photo</button><button id="spaceRig" aria-pressed="${!!r.three}">3D workspace</button></div>
+ ${r.three?padScene(r):scene(photo,r,tool,tank,display)}
  <form id="advanceRig">
  ${a?`<strong>${task} · ${endpoint(a)} ↔ ${endpoint(c)}</strong>`:''}
  ${spec?row('Nameplate · 6 lb 8 oz','Line +'+extra+' oz'):''}
@@ -105,6 +119,19 @@ export function recovery(photo,s,show,persist,done,practice=false){
  function refresh(){persist();recovery(photo,s,show,persist,done,practice)}
  const btn=$('advanceRig').querySelector('button'),msg=$('rigError')
  btn.disabled=!!a
+ $('spaceRig').onclick=()=>{r.three=true;refresh()}
+ $('photoRig').onclick=()=>{r.three=false;refresh()}
+ if(r.three){
+   try{
+     document.querySelector('dialog').classList.add('padDialog')
+     mountPad(r,tool,tank,display,persist)
+   }catch(error){
+     console.warn(error)
+     r.three=false;refresh()
+     $('rigError').textContent='3D unavailable in this browser. Continue in the photo workspace.'
+     return
+   }
+ }else leavePad()
  let first=null
  for(const el of document.querySelectorAll('[data-port]'))el.onclick=()=>{
    const k=el.dataset.port
@@ -134,7 +161,7 @@ export function recovery(photo,s,show,persist,done,practice=false){
      else r.lines.push([a,c])
    }
    r.actions.push(task+(a?' · '+endpoint(a)+' ↔ '+endpoint(c):charge?' · '+mass+' oz':stage===0&&step===10?' · 68 oz':stage===2&&step===4?' · 410 microns':''))
-   if(++r.step===steps.length){r.step=0;r.stage++}
+   if(++r.step===steps.length){r.step=0;r.stage++;delete r.layout}
    if(r.stage===stations.length){done();return}
    refresh()
  }

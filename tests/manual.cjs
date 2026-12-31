@@ -1,0 +1,35 @@
+const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+const browser=await (process.env.WEBKIT?webkit:chromium).launch(process.env.WEBKIT?{}:{executablePath:process.env.CHROMIUM_PATH})
+try{
+ const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true})
+ const errors=[]
+ p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+ p.setDefaultTimeout(6000)
+ await p.goto((process.argv[2]||'http://127.0.0.1:4173/')+'#meter')
+ const hit=q=>p.tap(q)
+ const drag=async(a,b)=>{
+  const [s,d]=await Promise.all([a,b].map(q=>p.locator(q).boundingBox()))
+  await p.mouse.move(s.x+s.width/2,s.y+s.height/2)
+  await p.mouse.down()
+  await p.mouse.move(d.x+d.width/2,d.y+d.height/2,{steps:6})
+  await p.mouse.up()
+ }
+ const screen=()=>p.innerText('.benchRead')
+ assert.equal(await screen(),'OFF')
+ await hit('[data-plug="1"]');await hit('[data-jack="1"]')
+ await drag('[data-plug="0"]','[data-jack="0"]')
+ await drag('#rotary','[data-range="VAC"]')
+ await drag('[data-tip="0"]','[data-terminal="L1"]')
+ await hit('[data-terminal="L2"]')
+ await p.screenshot({path:'/tmp/dmm84.png'})
+ assert.equal(await screen(),'240.0 VAC')
+ await hit('[data-range="Ω"]')
+ assert.match(await screen(),/LOCK/)
+ await hit('[data-range="A"]')
+ await hit('[data-wire="amps"]')
+ assert.equal(await screen(),'8.60 A~')
+ assert.deepEqual(errors,[])
+ console.log('PASS manual jacks, dial, probe drag, safety lock and clamp')
+}finally{await browser.close()}
+})()

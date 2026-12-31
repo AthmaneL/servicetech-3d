@@ -14,7 +14,7 @@ const {readFileSync}=require('node:fs')
     const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('st5-job')))
     const power=async()=>{await act('power');await act('toggle')}
     const multimeter=async(mode,a,b,key)=>{
-      await act('tool:meter');await act('mode:'+mode)
+      await act('tool:meter');await act('quickMeter');await act('mode:'+mode)
       await act('pin:'+a);await act('pin:'+b);await act('save:'+key)
     }
     const gauges=async()=>{
@@ -48,7 +48,7 @@ const {readFileSync}=require('node:fs')
         await act('tool:wiring');await act('schematic:Off')
         assert.equal((await state()).mode,'Off')
         await act('schematic:Run');await act('close')
-        await act('tool:meter');await act('mode:µF');await act('pin:COM');await act('pin:FAN')
+        await act('tool:meter');await act('quickMeter');await act('mode:µF');await act('pin:COM');await act('pin:FAN')
         assert.equal((await state()).blocks,1);await act('close')
         await act('coach');await act('ask:Next test');await act('close')
         await act('diagnose')

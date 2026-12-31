@@ -511,3 +511,78 @@ dialog.large.seqDialog{width:min(915px,97vw);max-height:96dvh}
 .serviceBench .transfer{animation:transfer .36s linear 8 forwards}
 @keyframes transfer{from{stroke-dashoffset:23;opacity:.3}50%{opacity:1}to{stroke-dashoffset:0;opacity:.3}}
 @media(prefers-reduced-motion:reduce){.serviceBench .transfer{animation:none}}
+
+/* Handheld meter */
+dialog.large.meterDialog{width:min(800px,98vw);max-height:97dvh}
+.meterDialog .body{padding:12px 14px 18px}
+.dmmTools{display:flex;align-items:center;gap:8px}
+.dmmTools button,.dmmTools select{min-width:0;margin:0;height:40px;padding:6px 10px;font-size:14px}
+.dmmTools select{flex:1}
+.measure{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 315px;align-items:center;gap:10px;background:linear-gradient(120deg,#303a44,#151b22);border-radius:12px;margin:10px 0;user-select:none;-webkit-user-select:none}
+.measure .testFace{max-width:365px}
+.measure .testFace button{touch-action:none}
+.measure .testFace .lead0{border:3px solid #ff5140}
+.measure .testFace .lead1{border:3px solid white}
+#leadsOverlay{position:absolute;pointer-events:none;inset:0;width:100%;height:100%;overflow:visible}
+#meterHint{font-size:13px;min-height:34px;color:#dfebf9;line-height:1.4}
+.meterDeck{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px 24px 2px}
+.rubber{background:linear-gradient(110deg,#ffa812,#ffcb43 20%,#ec980d);padding:9px 8px 10px;border-radius:25px 25px 18px 18px;box-shadow:inset 0 2px 2px #fff9,0 5px 0 #a76b09,0 9px 15px #0007;width:185px;flex:none}
+.dmm{border-radius:17px 17px 12px 12px;background:linear-gradient(130deg,#43474b,#222426);padding:6px 7px;box-shadow:inset 0 0 0 2px #171717,inset 0 2px 4px #ffffff77}
+.dmmBrand{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:bold;margin:0 6px 4px;color:#ffd161}
+.dmmBrand span{font-size:9px;letter-spacing:1px;color:white}
+.dmm .benchRead{font-size:20px;letter-spacing:-1px;padding:7px;box-shadow:inset 0 3px 7px #151e1b88;border:2px solid #121416;background:linear-gradient(130deg,#c5d6b2,#a7b79b);white-space:nowrap}
+.selector{height:114px;position:relative;margin-bottom:3px}
+.selector button,#rotary{position:absolute;translate:-50% -50%;font:14px Plex;width:42px;height:34px}
+.selector [aria-pressed=true]{color:#ffcf60;text-shadow:0 0 10px #ffa829}
+#rotary{left:50%;top:65%;width:72px;height:72px;background:repeating-conic-gradient(#303132 0deg 5deg,#161617 6deg 9deg);border:3px solid #161717;border-radius:50%;box-shadow:0 0 0 2px #666,0 4px 8px #000;touch-action:none;cursor:grab}
+#rotary i{position:absolute;inset:0 22px;background:linear-gradient(90deg,#202122,#545658,#272829);box-shadow:1px 1px 3px #000;border-radius:6px}
+#rotary i:before{content:'';display:block;width:5px;height:21px;margin:auto;background:#fff4cc;border-radius:2px}
+.sockets,.plugBar{display:flex;justify-content:space-evenly}
+.sockets button,.plugBar button{display:grid;font:11px Plex;justify-items:center;gap:4px;min-width:42px;touch-action:none;cursor:pointer}
+.sockets i{border:4px solid var(--lead);background:#07090b;border-radius:50%;width:29px;height:29px;box-shadow:0 0 0 2px #929596,inset 0 0 0 4px #333}
+.sockets [aria-pressed=true] i{background:radial-gradient(circle at 40% 40%,#fff8,transparent 40%),var(--lead);box-shadow:0 0 0 2px #acb3bc,2px 4px 5px black}
+.rack{display:grid;gap:24px}
+.rack .probeBar{gap:3px}
+.rack .probeBar button,.plugBar button{width:46px;display:grid;place-items:center;background:none;font:11px Plex;gap:9px;padding:5px 0;touch-action:none}
+.rack .probeBar button[aria-pressed=true],.plugBar [aria-pressed=true]{outline:1px solid #ffbf75;background:#ffffff0e}
+.rack .probeBar i,.plugBar i{position:relative;background:linear-gradient(90deg,#0005,#fff3,transparent 60%,#0006),var(--lead);width:15px;height:83px;border-radius:4px;box-shadow:0 1px 1px #fff6,2px 4px 8px #0009;margin-top:32px}
+.rack .probeBar i:before,.plugBar i:before{content:'';display:block;position:absolute;bottom:100%;height:30px;width:4px;left:6px;background:linear-gradient(90deg,#888,white,#91999e)}
+.rack .probeBar i:after{content:'';position:absolute;top:14px;left:-6px;width:27px;height:6px;border-radius:4px;background:var(--lead)}
+.plugBar i{height:25px;margin-top:18px}
+.plugBar i:before{height:16px;width:7px;left:4px}
+.plugBar .inserted i,.rack .placed i{opacity:.2}
+.dmmTools:last-of-type{margin-top:10px}
+.dmmTools:last-of-type button{flex:1}
+.workpiece:has(#clamp){padding:8px}
+@media(max-width:710px){
+ .measure{display:block}
+ .meterDeck{padding-top:0}
+ .measure .testFace{width:min(100%,33dvh);margin:0 auto 6px;min-width:232px}
+ .meterDialog .body{padding:8px}
+ .meterDialog .modal-head{padding:7px 12px}
+ .meterDialog .body .wide{margin-top:6px}
+}
+@media(max-width:335px){.meterDeck{gap:2px;padding-right:4px}.rack .probeBar button,.plugBar button{min-width:39px;width:39px}}
+.padDialog .benchWrap{max-width:590px}
+.padDialog .body{padding:9px 12px 14px}
+.padDialog .modal-head{padding:7px 14px}
+.padMenu{display:flex;gap:5px;align-items:center;margin:7px 0}
+.padMenu button,.padMenu select,.padZoom button{flex:1;padding:6px 3px;min-height:36px;min-width:0;border-radius:8px;background:#2b3541;font-size:13px;margin:0}
+.padMenu button[aria-pressed=true],#padMode{color:#151515;background:#ff863e}
+.padMenu select{flex:1.7}
+.padMenu label{flex:1;display:grid;min-width:0;font-size:12px;color:#b8c4d2;text-align:center;margin:0}
+.padMenu input{width:100%;min-width:0;accent-color:var(--hot);padding:0;margin:4px 0}
+#padWorld{height:clamp(288px,44dvh,495px);position:relative;border-radius:13px;overflow:hidden;background:#454f56;touch-action:none}
+#padWorld canvas{width:100%;height:100%;display:block;cursor:grab}
+#padWorld canvas:active{cursor:grabbing}
+#padWorld [data-port]{transform:translate(-50%,-50%);position:absolute;color:white;font:12px Plex;background:#091522dd;box-shadow:0 2px 4px #0007;border:2px solid var(--ring);height:34px;min-width:34px;padding:0 3px}
+#padWorld [data-port].chosen{outline:3px solid white;z-index:2}
+#padWorld [data-port].fitted{background:var(--ring);color:#050a0f}
+#padWorld.hidePorts [data-port]{display:none}
+#padMass,.padZoom{position:absolute;bottom:8px;right:8px}
+#padMass{left:8px;right:auto;font:14px Plex;color:#ccffd8;background:#121d20;padding:6px 9px;border-radius:6px;pointer-events:none}
+.padZoom{display:flex;gap:5px}
+.padZoom button{min-width:37px;font-size:18px}
+#padHelp{font-size:12px;color:#bfc9d3;margin-bottom:9px}
+#padTethers{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.hidePorts #padTethers{display:none}

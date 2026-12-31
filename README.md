@@ -4,6 +4,12 @@ Open the [residential lab](index.html) on an HTTP server. Inspect a split AC and
 
 See [residential training notes](docs/RESIDENTIAL.md) for the model, coach, scoring, verification requirements and limitations. To run the downloaded source package locally with Python 3.10 or later, run `python3 serve.py` and visit http://localhost:3000. Static hosting needs no Python runtime.
 
+## Hands-on tools
+
+Open the [manual multimeter](mobile.html#meter). Fit the black plug to COM and the red plug to V Ω µF. Turn the selector with a drag, arrow keys or a tap on the desired range. Drag the tips onto terminals, or tap a probe and then its terminal. A~ uses the clamp. Direct component shortcuts open with leads fitted. Quick pairs keeps the compact list of terminals.
+
+Open the [3D service pad](mobile.html#tools3d). Drag the tank onto the scale, or use the placement button. Move tools by dragging, use Lift and Turn to adjust height and heading, and drag the floor to orbit. Show ports lets you tap a pair of fittings. Connected hoses follow their endpoints. Coupled tools move together. These are simulated transfers with guided steps, geometric hose curves and no collision or fluid solver. Photo mode remains available without WebGL 2.
+
 ## Training center
 
 Watch the [interactive sequence of operation](mobile.html#sequence) or [22-second furnace cycle](lab/heating-cycle.mp4). On step 4 the inset magnifies the hot-surface igniter. Compare the normal cycle with **Igniter stays cold** or tap **Diagram** for the controls. Playback timing is accelerated. The Academy furnace uses the board timer.
