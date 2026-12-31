@@ -1,4 +1,4 @@
-# ServiceTech 7 training center
+# ServiceTech 8 training center
 
 The new Academy button opens training and field tools without replacing a residential work order. Active academy work, the latest worksheet, and one completion record per academy case use browser storage on this origin. The desktop and mobile builds share these records. No login, server database or remote language model is required. Download the worksheet as JSON before replacing it.
 
@@ -11,11 +11,23 @@ The new Academy button opens training and field tools without replacing a reside
 
 ## Engineering scope
 
-The browser modules under lab/core were adapted from the supplied ServiceTech TypeScript simulator, field worksheet, catalog, calculators and pressure tables. The tables identify CoolProp 8.2.0 as their generator. They were not independently regenerated. The imported tests were adapted for Node. Additional checks cover all fourteen repair paths, isolation and resets. The main lab uses the linear circuit solver for the effective Y feed and contactor load. The academy offers separate instrument-based models. Its heat pump and chamber use generic operating assumptions rather than equipment-specific ratings or 3D cabinet models.
+The browser modules under lab/core were adapted from the supplied ServiceTech TypeScript simulator, field worksheet, catalog, calculators and pressure tables. The tables identify CoolProp 8.2.0 as their generator. They were not independently regenerated. The imported tests were adapted for Node. Additional checks cover all nineteen repair paths, isolation and resets. The main lab uses the linear circuit solver for the effective Y feed and contactor load. The academy offers separate instrument-based models. Its heat pump and chamber use generic operating assumptions rather than equipment-specific ratings or 3D cabinet models.
 
-The simulator treats a disconnect as full virtual isolation including stored-energy checks. The network solver represents ideal voltage sources and resistances, not complete AC phasor or motor models. Pressure tables improve conversion accuracy without turning the training model into a refrigerant mass balance. Simulated charge and pressure tests do not establish safe real-world settings. Only qualified personnel should work on real equipment using applicable rules and manufacturer procedures. No credential is issued.
+The residential trainer groups virtual isolation checks. Academy requires separate disconnect, lock, tag, simulated voltage and stored-energy checks. The network solver represents ideal voltage sources and resistances, not complete AC phasor or motor models. Pressure tables improve conversion accuracy without turning the training model into a refrigerant mass balance. Simulated charge and pressure tests do not establish safe real-world settings. Only qualified personnel should work on real equipment using applicable rules and manufacturer procedures. No credential is issued.
 
 ### Recovery and charging
 From Academy, choose Recovery & charging for a separate practice session. Pick a simulated split system, then tap the two named fittings for each hose. Repeat the paired taps when asked to disconnect. The service log records each action. Practice survives closing the dialog until the page reloads. The residential low-charge call saves its own bench progress after diagnosis. Older unfinished bench sessions restart at recovery.
 
 The condenser photo and schematic instruments represent a fictional R-410A trainer. Dial movement is illustrative. Hose evacuation and recovery-machine self-purge are separate closed operations. Equipment isolation, cylinder checks, gas handling and transfer are simulated, with scripted readings. Do not use this as an equipment procedure.
+
+## Academy 8
+
+Open `mobile.html#academy` for the self-contained Academy. The modular desktop entry is `index.html#academy`. Both use local browser storage for the active Academy session and latest verified report per case. Reports can be downloaded as JSON. Existing completion counts are preserved. Older cases without reports need another verified attempt to create a detailed report.
+
+Choose **Furnace ignition** for the flame-signal exercise. Run advances one simulated second per second. Next event advances to a sequence transition or flame change and pauses. At the first brief flame, select the simulated series adapter (µA) to observe the weak signal. Compare gas inlet, outlet and draft readings using Manometer. The burner image is generic and the flame timing, pressure and current values belong only to this training fixture. The speaker control inside a case enables its synthesized equipment sounds separately from the residential scene.
+
+Each case needs two distinct diagnostic readings. The isolation proof does not count toward this total. Gas-pressure cases require a manometer reading, and electrical cases require a meter or clamp reading. Open the training disconnect, apply lock and tag, log the prompted line measurement and check stored energy. Choose a cause and repair, then restore and verify. In a furnace case, advance to heating with the blower running. For the chamber, allow enough simulated time for pull-down, sometimes two five-minute advances. The chamber pressure display models two independent sensors on separate circuits. Never interconnect those circuits.
+
+The supplied e96191f source bundle contained text only. The static app adapts the updated catalog, simulator, sound synthesis, ladder, manifold, library and regression tests. New generated burner and cascade machinery images and existing project images replace missing assets. The views are illustrations. The diagrams show logic and operating states, not installation schematics. Reference metadata and model-specific claims in the supplied library have not been independently verified. No server identity, database or cross-device sync is used.
+
+Regenerate mobile.html with `node portable.cjs` using esbuild 0.25.12. Test with `npm test` and `npm run test:e2e` with the site served on port 4173. The browser suite includes the 19 Academy repair paths.

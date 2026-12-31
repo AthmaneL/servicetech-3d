@@ -1,3 +1,4 @@
+import {leaveStation} from './academy.js'
 import {studio} from './studio.js'
 import {recovery as renderRig} from './recovery.js'
 import {bench,motors} from './bench.js'
@@ -167,13 +168,14 @@ setInterval(()=>{
 },1000)
 function render(){header();rail();scene();work();persist()}
 function show(type,title,content,large=false){
+  if(type!=='studio'&&panel==='studio')leaveStation(true)
   panel=type
   modal.className=large?'large':''
   modal.innerHTML=`<div class="modal-head"><h2 id="modalTitle">${title}</h2>${ib('close','x','Close')}</div><div class="body">${content}</div>`
   if(!modal.open)modal.showModal()
   modal.querySelector('.body').scrollTop=0
 }
-function close(){modal.close();panel='';tool='inspect';rail()}
+function close(){leaveStation(true);modal.close();panel='';tool='inspect';rail()}
 modal.oncancel=e=>{e.preventDefault();close()}
 modal.onclick=e=>{if(e.target===modal){
   const r=modal.getBoundingClientRect()
@@ -408,7 +410,7 @@ function action(cmd){
   const [a,v]=cmd.split(':')
   switch(a){
     case 'practice':practiceBench();break
-    case 'studio':studio(v,show);break
+    case 'studio':machinery(false,place,plant(s));studio(v,show,'lab/out.webp');break
     case 'sim':close();clearView();place=home();render();break
     case 'fanOn':s.fanOn=!s.fanOn;render();part('board');break
     case 'clamp':m.indoor=v==='in';m.mode='A';meterReset();instrument('meter');break
@@ -493,7 +495,7 @@ document.addEventListener('click',e=>{
   if(!cmd)return
   if(s.exam&&!closed()&&!timeLeft(s)){finish(false);return}
   action(cmd);tick()
-  if(sound)machinery(true,place,plant(s))
+  if(sound&&panel!=='studio')machinery(true,place,plant(s))
 })
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!modal.open){if(peek)hidePeek();else if(full)action('full')}
@@ -518,8 +520,9 @@ $('scene').addEventListener('wheel',e=>{
   e.preventDefault();scale(e.deltaY>0?.91:1.1)
 },{passive:false})
 render()
+if(location.hash==='#academy')action('studio:home')
 document.addEventListener('visibilitychange',()=>{
-  if(sound)machinery(!document.hidden,place,plant(s))
+  if(sound&&panel!=='studio')machinery(!document.hidden,place,plant(s))
 })
 if(!mobile&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})

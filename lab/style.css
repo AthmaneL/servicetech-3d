@@ -351,3 +351,39 @@ body.focus #stage{height:calc(100dvh - 70px)}
 .serviceBench button.chosen{box-shadow:0 0 0 3px white;background:#424f62}
 #rigError:not(:empty){padding:8px 0;color:#ffc58d;font-size:14px}
 .benchWrap details{margin-top:14px}
+.academyBay{display:grid;gap:16px}
+.academyTools,.equipmentView{min-width:0}
+.equipmentView .seg{margin:6px 0 10px}
+.equipmentView .seg button{font-size:12px;min-height:40px;padding:2px 4px;white-space:nowrap}
+.equipmentView .seg button.active,#playSeq{color:var(--hot);background:#32261f}
+#nextSeq{flex:1.7}
+#machine{position:relative;border-radius:12px;overflow:hidden;background:#090d12}
+#machine>img,#flames svg{display:block;width:100%}
+#flames{position:absolute;inset:0;mix-blend-mode:screen}
+.jet{animation:combustion .128s ease-in-out infinite alternate;filter:drop-shadow(0 0 22px #0a79ff)}
+@keyframes combustion{from{transform:scaleY(.92)}to{transform:skewX(2deg) scaleY(1.03)}}
+@media(prefers-reduced-motion:reduce){.jet{animation:none}}
+#indicators,.isolation{display:flex;justify-content:space-around;font-size:10px;padding:10px 2px;color:#aab3bf;background:#10151bec}
+#indicators{position:absolute;bottom:0;left:0;right:0}
+.lit,.connected{color:#6ce3b7}
+#sequence{min-height:86px;padding:12px 2px;font-size:13px;line-height:1.45}
+#sequence small{display:block;color:#ff9855;margin-bottom:6px}
+#circuit{padding:12px;background:#0d1015;border-radius:12px}
+.rungTitle{font-size:12px;margin:12px 0 6px}
+.rung{display:flex;gap:4px;align-items:center;flex-wrap:wrap;border-inline:2px solid #667381;padding:3px 5px;background:linear-gradient(transparent 49%,#617484 50%,transparent 53%)}
+.rung span{flex:auto;font-size:10px;text-align:center;border:1px solid #56606c;padding:6px 3px;background:#181e26;border-radius:6px}
+.rung .broken{color:#ff975a;border-color:currentColor}
+.rung .lit{border-color:currentColor}
+#probeRack{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#probeRack button{flex:auto;min-width:42px;min-height:40px;font:12px Plex;padding:4px 6px;background:#10151a;border:1px solid #484f59}
+#probeRack .leadR{border-color:#ff6565;background:#552925}
+#probeRack .leadB{border-color:#bdcad6;background:#030406}
+.meterNote,#academyMessage{font-size:13px;line-height:1.5;margin:8px 0;color:#bbc6ce}
+#academyMessage{color:#ffd0a7}
+.academyTools h3{font-size:16px;margin:20px 0 0}
+.hoseGrid button{font-size:12px;padding:6px}
+@media(min-width:800px){
+dialog.large:has(.academyBay){width:min(1000px,95vw)}
+.academyBay{grid-template-columns:1.1fr 1fr;gap:24px}
+.equipmentView{position:sticky;top:0;align-self:start;background:var(--panel)}
+}

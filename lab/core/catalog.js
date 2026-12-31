@@ -1,4 +1,4 @@
-const equipment = [
+export const equipment = [
   {
     id: "split-3t",
     kind: "split",
@@ -24,6 +24,8 @@ const equipment = [
       { id: "C", label: "C", group: "Thermostat" },
       { id: "Y", label: "Y", group: "Thermostat" },
       { id: "G", label: "G", group: "Thermostat" },
+      { id: "A1", label: "A1", group: "Contactor" },
+      { id: "A2", label: "A2", group: "Contactor" },
       { id: "CAP-C", label: "Cap C", group: "Capacitor" },
       { id: "HERM", label: "HERM", group: "Capacitor" },
       { id: "FAN", label: "FAN", group: "Capacitor" },
@@ -38,7 +40,7 @@ const equipment = [
     ],
     components: [
       { id: "disconnect", name: "Disconnect", category: "electrical", summary: "Line-voltage disconnect for the outdoor unit.", terminals: ["L1", "L2"] },
-      { id: "contactor", name: "Contactor", category: "electrical", summary: "Closes the compressor and fan circuit when the 24 V coil is energized.", terminals: ["L1", "T1", "Y", "C"] },
+      { id: "contactor", name: "Contactor", category: "electrical", summary: "Closes the compressor and fan circuit when the 24 V coil is energized.", terminals: ["L1", "L2", "T1", "T2", "A1", "A2"] },
       { id: "capacitor", name: "Dual run capacitor", category: "electrical", summary: "Generic 45/5 \xB5F dual run capacitor used by this simulation.", terminals: ["CAP-C", "HERM", "FAN"] },
       { id: "compressor", name: "Scroll compressor", category: "refrigeration", summary: "Single-stage compressor. Windings are checked only after safe isolation.", terminals: ["COMP-C", "COMP-R", "COMP-S"] },
       { id: "cond-fan", name: "Condenser fan", category: "mechanical", summary: "Rejects heat from the condenser coil.", terminals: ["FAN"] },
@@ -59,9 +61,10 @@ const equipment = [
     name: "Generic 80% AFUE gas furnace",
     category: "Residential gas furnace",
     refrigerant: null,
-    profileLabel: "Generic simulation of an 80% induced-draft furnace. Timing is a training sequence, not a manufacturer specification.",
+    profileLabel: "Generic simulation of an 80% induced-draft furnace. Sequence timing is plausible training timing, not a manufacturer specification.",
     unverified: [
-      "Ignition timing, retry count, and lockout behavior are a documented training sequence, not a verified control-board specification.",
+      "Ignition timing, retry count, and lockout behavior are plausible training values, not a verified control-board specification.",
+      "Gas pressures of 7.0 in. WC inlet and 3.5 in. WC outlet are typical natural-gas training values, not a manufacturer specification.",
       "Do not treat the terminal labels as a manufacturer wiring diagram."
     ],
     panels: [
@@ -83,7 +86,9 @@ const equipment = [
       { id: "IND", label: "Inducer", group: "Board" },
       { id: "PS", label: "Pressure switch", group: "Safety" },
       { id: "IGN", label: "Igniter", group: "Board" },
-      { id: "GV", label: "Gas valve", group: "Board" }
+      { id: "GV", label: "Gas valve", group: "Board" },
+      { id: "FS", label: "Flame sensor", group: "Flame" },
+      { id: "FS-GND", label: "Flame ground", group: "Flame" }
     ],
     conductors: [
       { id: "inducer-lead", label: "Inducer motor lead" },
@@ -96,8 +101,9 @@ const equipment = [
       { id: "inducer", name: "Inducer motor", category: "mechanical", summary: "Establishes draft before ignition.", terminals: ["IND"] },
       { id: "pressure-switch", name: "Pressure switch", category: "controls", summary: "Proves inducer draft.", terminals: ["PS"] },
       { id: "igniter", name: "Hot-surface igniter", category: "heating", summary: "Ignites the burners after the trial delay.", terminals: ["IGN"] },
+      { id: "burners", name: "Inshot burners", category: "heating", summary: "Four horizontal burners on a manifold, firing into the heat-exchanger openings.", terminals: [] },
       { id: "gas-valve", name: "Gas valve", category: "heating", summary: "Opens only after the ignition sequence allows it.", terminals: ["GV"] },
-      { id: "flame-sensor", name: "Flame sensor", category: "heating", summary: "Proves flame. Contamination can drop the flame signal.", terminals: [] },
+      { id: "flame-sensor", name: "Flame sensor", category: "heating", summary: "Proves flame. Contamination can drop the flame signal. FS and FS-GND are training labels for the series microamp test.", terminals: ["FS", "FS-GND"] },
       { id: "blower", name: "Indoor blower", category: "mechanical", summary: "Starts after the heat-on delay.", terminals: [] },
       { id: "thermostat", name: "Thermostat", category: "controls", summary: "A blank display means the control circuit is not powered.", terminals: ["R", "C", "W"] }
     ]
@@ -176,7 +182,7 @@ const equipment = [
       { id: "ls-lead", label: "Low-stage compressor lead" }
     ],
     components: [
-      { id: "controller", name: "Chamber controller", category: "controls", summary: "Training controller showing setpoint, chamber temperature, and heat/cool output. Not a verified P-300 screen map.", terminals: [] },
+      { id: "controller", name: "Chamber controller", category: "controls", summary: "Training controller for setpoint and chamber temperature. This machinery photo shows the terminal block only. No manufacturer screen map is claimed.", terminals: [] },
       { id: "high-stage", name: "High-stage compressor", category: "refrigeration", summary: "Cools the cascade heat exchanger. Training high-stage refrigerant is selectable: R-404A or R-449A.", terminals: ["HS-RUN"] },
       { id: "low-stage", name: "Low-stage compressor", category: "refrigeration", summary: "Cools the chamber evaporator. Training refrigerant: R-508B. Starts only after the high stage has pulled the cascade down.", terminals: ["LS-RUN"] },
       { id: "cascade-hx", name: "Cascade heat exchanger", category: "refrigeration", summary: "Condenses the low stage against the high-stage evaporator.", terminals: [] },
@@ -186,11 +192,12 @@ const equipment = [
     ]
   }
 ];
-const faults = [
+export const faults = [
   { id: "low_charge", equipmentId: "split-3t", componentId: "compressor", name: "Low refrigerant charge", repairId: "recover-charge", repairLabel: "Recover, repair the leak path used by this scenario, and restore the training charge", requiresPowerOff: false, rootCause: "Low refrigerant charge" },
   { id: "dirty_condenser", equipmentId: "split-3t", componentId: "cond-coil", name: "Dirty condenser coil", repairId: "clean-condenser", repairLabel: "Clean the condenser coil", requiresPowerOff: true, rootCause: "Dirty condenser coil" },
   { id: "restricted_filter", equipmentId: "split-3t", componentId: "filter", name: "Restricted air filter", repairId: "replace-filter", repairLabel: "Replace the restricted filter", requiresPowerOff: false, rootCause: "Restricted return-air filter" },
   { id: "failed_cap", equipmentId: "split-3t", componentId: "capacitor", name: "Failed compressor run capacitor", repairId: "replace-capacitor", repairLabel: "Replace the dual run capacitor after isolation and discharge", requiresPowerOff: true, rootCause: "Failed compressor section of the run capacitor" },
+  { id: "locked_rotor", equipmentId: "split-3t", componentId: "compressor", name: "Locked compressor rotor", repairId: "replace-compressor", repairLabel: "Replace the compressor after isolation", requiresPowerOff: true, rootCause: "Locked compressor rotor" },
   { id: "contactor_coil_open", equipmentId: "split-3t", componentId: "contactor", name: "Open contactor coil", repairId: "replace-contactor", repairLabel: "Replace the contactor", requiresPowerOff: true, rootCause: "Open contactor coil" },
   { id: "open_y", equipmentId: "split-3t", componentId: "thermostat", name: "Open Y conductor", repairId: "repair-y", repairLabel: "Repair the open Y conductor", requiresPowerOff: true, rootCause: "Open thermostat Y conductor" },
   { id: "condenser_fan_fail", equipmentId: "split-3t", componentId: "cond-fan", name: "Failed condenser fan motor", repairId: "replace-cond-fan", repairLabel: "Replace the condenser fan motor", requiresPowerOff: true, rootCause: "Failed condenser fan motor" },
@@ -202,6 +209,8 @@ const faults = [
   { id: "pressure_switch_open", equipmentId: "furnace-80", componentId: "pressure-switch", name: "Pressure switch stuck open", repairId: "clear-draft", repairLabel: "Restore draft proving on the pressure switch", requiresPowerOff: true, rootCause: "Pressure switch not proving draft" },
   { id: "dirty_flame_sensor", equipmentId: "furnace-80", componentId: "flame-sensor", name: "Contaminated flame sensor", repairId: "clean-flame-sensor", repairLabel: "Clean the flame sensor", requiresPowerOff: true, rootCause: "Contaminated flame sensor" },
   { id: "failed_inducer", equipmentId: "furnace-80", componentId: "inducer", name: "Failed inducer motor", repairId: "replace-inducer", repairLabel: "Replace the inducer motor", requiresPowerOff: true, rootCause: "Failed inducer motor" },
+  { id: "low_inlet_pressure", equipmentId: "furnace-80", componentId: "gas-valve", name: "Low gas inlet pressure", repairId: "restore-inlet", repairLabel: "Restore the training inlet pressure", requiresPowerOff: false, rootCause: "Low gas inlet pressure" },
+  { id: "low_outlet_pressure", equipmentId: "furnace-80", componentId: "gas-valve", name: "Misadjusted gas outlet pressure", repairId: "adjust-outlet", repairLabel: "Set the training outlet pressure", requiresPowerOff: false, rootCause: "Misadjusted gas outlet pressure" },
   { id: "rv_stuck", equipmentId: "hp-3t", componentId: "reversing-valve", name: "Reversing valve stuck in heating", repairId: "replace-rv", repairLabel: "Correct the reversing valve so it shifts on a cooling call", requiresPowerOff: true, rootCause: "Reversing valve stuck in the heating position" },
   { id: "defrost_sensor", equipmentId: "hp-3t", componentId: "defrost-sensor", name: "Open defrost sensor", repairId: "replace-defrost-sensor", repairLabel: "Replace the defrost sensor", requiresPowerOff: true, rootCause: "Open defrost sensor" },
   { id: "hp_fan_fail", equipmentId: "hp-3t", componentId: "outdoor-fan", name: "Failed outdoor fan", repairId: "replace-hp-fan", repairLabel: "Replace the outdoor fan motor", requiresPowerOff: true, rootCause: "Failed outdoor fan motor" },
@@ -213,7 +222,7 @@ const faults = [
   { id: "cascade_hx_fouled", equipmentId: "cascade-chamber", componentId: "cascade-hx", name: "Cascade heat-exchanger degradation", repairId: "clean-cascade-hx", repairLabel: "Restore cascade heat-exchanger performance", requiresPowerOff: true, rootCause: "Cascade heat exchanger not transferring heat" },
   { id: "heater_open", equipmentId: "cascade-chamber", componentId: "heater", name: "Open heater", repairId: "replace-heater", repairLabel: "Replace the open heater", requiresPowerOff: true, rootCause: "Open heater element" }
 ];
-const serviceCalls = [
+export const serviceCalls = [
   {
     id: "SC-000124",
     equipmentId: "split-3t",
@@ -268,6 +277,32 @@ const serviceCalls = [
     conditions: ["Outdoor temperature 98\xB0F"]
   },
   {
+    id: "SC-000129",
+    equipmentId: "split-3t",
+    title: "Compressor hums and stays locked",
+    complaint: "The outdoor fan runs, the compressor hums, and the compressor does not start.",
+    difficulty: "intermediate",
+    faultIds: ["locked_rotor"],
+    outdoorF: 93,
+    indoorF: 81,
+    setpointF: 73,
+    mode: "cool",
+    conditions: ["Outdoor temperature 93\xB0F", "Cooling call"]
+  },
+  {
+    id: "SC-000130",
+    equipmentId: "split-3t",
+    title: "Compressor runs, condenser fan still",
+    complaint: "The compressor starts, the condenser fan does not turn, and the house cools poorly.",
+    difficulty: "intermediate",
+    faultIds: ["condenser_fan_fail"],
+    outdoorF: 96,
+    indoorF: 82,
+    setpointF: 72,
+    mode: "cool",
+    conditions: ["Outdoor temperature 96\xB0F", "Cooling call"]
+  },
+  {
     id: "SC-000128",
     equipmentId: "split-3t",
     title: "Outdoor unit will not start",
@@ -318,6 +353,45 @@ const serviceCalls = [
     setpointF: 69,
     mode: "heat",
     conditions: ["Inducer can be heard starting"]
+  },
+  {
+    id: "SC-000204",
+    equipmentId: "furnace-80",
+    title: "Furnace lights, then drops out",
+    complaint: "The inducer runs and the igniter glows, but the burners will not stay lit.",
+    difficulty: "intermediate",
+    faultIds: ["low_inlet_pressure"],
+    outdoorF: 36,
+    indoorF: 63,
+    setpointF: 70,
+    mode: "heat",
+    conditions: ["Heat call is present", "Typical training inlet is 7.0 in. WC, not a manufacturer specification"]
+  },
+  {
+    id: "SC-000206",
+    equipmentId: "furnace-80",
+    title: "Burners light, then drop out",
+    complaint: "The furnace lights, the flame drops out, and the ignition sequence retries.",
+    difficulty: "intermediate",
+    faultIds: ["dirty_flame_sensor"],
+    outdoorF: 37,
+    indoorF: 62,
+    setpointF: 70,
+    mode: "heat",
+    conditions: ["Heat call is present", "Flame signal on this training fault is weak"]
+  },
+  {
+    id: "SC-000205",
+    equipmentId: "furnace-80",
+    title: "Weak flame, ignition retries",
+    complaint: "The furnace tries to light, the flame is weak, and the burners drop out.",
+    difficulty: "intermediate",
+    faultIds: ["low_outlet_pressure"],
+    outdoorF: 34,
+    indoorF: 62,
+    setpointF: 70,
+    mode: "heat",
+    conditions: ["Heat call is present", "Typical training outlet is 3.5 in. WC, not a manufacturer specification"]
   },
   {
     id: "SC-000301",
@@ -401,20 +475,12 @@ const serviceCalls = [
     conditions: ["Setpoint \u221270\xB0C", "Training refrigerants: high stage R-404A, low stage R-508B"]
   }
 ];
-function getEquipment(id) {
+export function getEquipment(id) {
   return equipment.find((item) => item.id === id);
 }
-function getCall(id) {
+export function getCall(id) {
   return serviceCalls.find((item) => item.id === id);
 }
-function faultsFor(equipmentId) {
+export function faultsFor(equipmentId) {
   return faults.filter((fault) => fault.equipmentId === equipmentId);
 }
-export {
-  equipment,
-  faults,
-  faultsFor,
-  getCall,
-  getEquipment,
-  serviceCalls
-};
