@@ -20,18 +20,31 @@ function scene(photo,r,tool,tank,display){
  const st=r.stage, gauge=st===2, scale=st===0||st===3,onScale=scale&&r.step>0
  const tankX=scale&&!onScale?183:258
  const targets={...ports,tank:[tankX,gauge?341:st===1?233:242,gauge?'Gauge':'Valve']}
+ const mounted=st===1&&r.lines.some(([from])=>from==='tank')
+ if(st===1){
+   targets.in=mounted?[211,287,'In']:[134,327,'In']
+   targets.out=mounted?[117,255,'Out']:[34,327,'Out']
+   targets.tank=[263,249,'Valve']
+ }
  const keys=Object.keys(targets).filter(k=>k!=='out'||st<2)
  const fittings={gas:[140,159],liquid:[140,173],low:[242,160],service:[265,162],high:[287,160],
-   in:[[44,306],[20,325],[72,263],[72,263]][st],out:st?[139,325]:[66,306],tank:targets.tank}
- const piece=(tile,x,y,w,name)=>`<div class="piece" role="img" aria-label="${name}" style="left:${x/3.6}%;top:${y/4.2}%;width:${w/3.6}%;background-position:${tile%3*50}% ${Math.floor(tile/3)*50}%"></div>`
+   in:[[44,310],mounted?[232,256]:[139,333],[83,281],[83,281]][st],
+   out:st===1?mounted?[154,256]:[20,333]:[66,310],tank:targets.tank}
+ const piece=(tile,x,y,w,name)=>`<div class="piece item${tile}" role="img" aria-label="${name}" style="left:${x/3.6}%;top:${y/4.2}%;width:${w/3.6}%;background-position:${tile%3*50}% ${Math.floor(tile/3)*50}%"></div>`
  const caption=(x,y,t,w=158)=>`<rect x="${x-w/2}" y="${y-15}" rx="5" width="${w}" height="22" fill="#0d151ff0"/><text x="${x}" y="${y}" font-size="12" fill="white" font-weight="600" text-anchor="middle">${t}</text>`
  const shadow=(x,y,w)=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="13" fill="url(#padShadow)"/>`
  const dial=(x,y)=>`<path transform="rotate(${[r.step>=10?0:110,r.step===5?145:0,r.step>=4?-32:0,r.step>=9&&r.step<=10?115:0][st]} ${x} ${y})" stroke="#101928" stroke-width="2.5" d="M${x} ${y}l-15 13"/>`
  const hose=(a,c,i)=>{
    const [x,y]=targets[a],[u,v]=targets[c]
-   const d=a==='gas'||a==='liquid'?`M${x} ${y} C${x-14} ${260+i*32} ${u} ${244+i*28} ${u} ${v}`:
+   if(mounted&&a==='tank')return '<path d="M232 256L258 250" stroke="#cd983f" stroke-width="9"/>'
+   const d=a==='tank'?`M${x} ${y} C354 349 361 208 ${u} ${v}`:
+     mounted&&a==='out'?`M${x} ${y} C26 373 352 420 ${u} ${v}`:
+     a==='gas'||a==='liquid'?`M${x} ${y} C${x-14} ${260+i*32} ${u} ${244+i*28} ${u} ${v}`:
      `M${x} ${y} C${x} ${Math.max(y,v)+82} ${u+42} ${Math.max(y,v)+61} ${u} ${v}`
-   return ['#14101388','#292527',colors[a],'#fff7'].map((color,j)=>`<path d="${d}" transform="translate(0 ${[4,0,0,-1.4][j]})" fill="none" stroke="${color}" stroke-width="${[9,7,5,1][j]}"/>`).join('')
+   const flowing=[r.step===10||r.step===11&&a==='out',r.step===5,gauge&&r.step===4&&a!=='liquid',r.step===10][st]
+   const reverse=a==='liquid'&&(st===1||st===3)
+   const flow=flowing?`<path class="transfer" d="${d}" fill="none" stroke="white" stroke-width="2.6" stroke-dasharray="4 19" style="animation-direction:${reverse?'reverse':'normal'}"/>`:''
+   return ['#14101388','#292527',colors[a],'#fff7'].map((color,j)=>`<path d="${d}" transform="translate(0 ${[4,0,0,-1.4][j]})" fill="none" stroke="${color}" stroke-width="${[9,7,5,1][j]}"/>`).join('')+flow
  }
  return `<div class="serviceBench">
  <img class="padUnit" src="${photo}" alt="Isolated R-410A split system">
@@ -40,11 +53,11 @@ function scene(photo,r,tool,tank,display){
  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".63" numOctaves="3" stitchTiles="stitch"/></filter></defs>
  <path d="M0 268L360 239M154 255L192 420" stroke="#41362d55" stroke-width="2"/>
  <rect y="232" width="360" height="188" filter="url(#grain)" opacity=".45"/>
- ${shadow(78,378,91)+shadow(tankX,scale?363:376,60)+(scale?shadow(267,384,100):'')}
+ ${(mounted?'':shadow(78,378,91))+shadow(tankX,scale?363:376,60)+(scale?shadow(267,384,100):'')}
  </svg>
  ${piece(2,194,28,142,'Manifold')}
  ${scale?piece(5,192,303,164,'Refrigerant scale'):''}
- ${piece([0,6,3,3][st],6,239,146,tool)}
+ ${mounted?piece(6,149,200,88,tool):piece([0,6,3,3][st],6,239,146,tool)}
  ${piece([1,7,8,4][st],tankX-(gauge?52:72),gauge?248:st===1?231:220,gauge?104:144,tank)}
  <svg viewBox="0 0 360 420" aria-hidden="true">
  ${dial(236,94)+dial(295,94)}

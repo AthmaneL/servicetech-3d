@@ -507,3 +507,7 @@ dialog.large.seqDialog{width:min(915px,97vw);max-height:96dvh}
 .serviceBench button{height:10.4%;width:14.4%;border-radius:12px;background:#101722e8;box-shadow:0 2px 3px #0005}
 .serviceBench button:before{width:12px;height:12px;border-width:3px}
 .stat fieldset{border:0;padding:0;margin:0;min-width:0}
+.serviceBench .item4{clip-path:inset(1% 15%)}
+.serviceBench .transfer{animation:transfer .36s linear 8 forwards}
+@keyframes transfer{from{stroke-dashoffset:23;opacity:.3}50%{opacity:1}to{stroke-dashoffset:0;opacity:.3}}
+@media(prefers-reduced-motion:reduce){.serviceBench .transfer{animation:none}}
