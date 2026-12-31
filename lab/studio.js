@@ -1,3 +1,4 @@
+import {directory,bindDirectory,suggestedTests} from './residential.js'
 import {station,bindStation,leaveStation,gauges} from './academy.js'
 import {library} from './core/docs.js'
 import {equipment as catalog,serviceCalls as cases,faults,getEquipment,getCall} from './core/catalog.js'
@@ -27,6 +28,13 @@ const jobKey=read('run',null)?.s?.kind==='cascade'?'residential-run':'run'
 const deskKey=read('desk',null)?.session?.equipmentClass==='chamber'?'residential-desk':'desk'
 let run=read(jobKey,null),desk=read(deskKey,null)
 const labels={calls:'Practice cases',parts:'Parts explorer',pt:'Pressure & temperature',calc:'Calculators',desk:'Field notebook',docs:'Reference library'}
+export function guidedCases(){
+ return serviceCalls.map(c=>({
+   id:c.id,action:'studio:'+c.id,mode:'Academy',system:getEquipment(c.equipmentId).kind,
+   title:c.title,complaint:c.complaint,complete:Object.hasOwn(record,c.id),
+   active:run?.s.callId===c.id&&!run.done
+ }))
+}
 export function studio(tab,show,photo){
   leaveStation(true)
   if(run && run.s.lockApplied===undefined){
@@ -66,7 +74,8 @@ export function studio(tab,show,photo){
     return
   }
   if(tab==='calls'){
-    open(labels.calls,'<p>Starting a new academy case replaces your active academy exercise. Completed results stay on this device.</p>'+equipment.map(eq=>'<h3>'+esc(eq.name)+'</h3><div class="grid">'+serviceCalls.filter(c=>c.equipmentId===eq.id).map(c=>b('studio:'+c.id,'<div><small>'+c.id+' · '+c.difficulty+'</small><b>'+esc(c.title)+'</b></div>',Object.hasOwn(record,c.id)?'circle-check':'clipboard-list','call')).join('')+'</div>').join(''))
+    open(labels.calls,directory(guidedCases()))
+    bindDirectory()
     return
   }
   if(tab.startsWith('SC-')){
@@ -172,6 +181,7 @@ function exercise(open,photo){
  <div class="academyTools">
  <small>${esc(eq.name)} · Training only</small>
  <p role="status" id="academyMessage">${esc(run.message)}</p>
+ ${suggestedTests(c.id)}
  ${select('instrument','1 · Measure',meters.map(k=>option(k,title[k]||k)).join(''))}
  <div class="grid" id="pick"></div><div id="probeRack"></div><div id="displayA"></div>
  <button class="primary wide" id="measure">Record measurement · ${n} distinct</button>
@@ -272,6 +282,12 @@ function exercise(open,photo){
  }
  $('instrument').value=meters.includes(run.instrument)?run.instrument:'VAC'
  $('instrument').onchange=()=>{run.pair=null;pick()};pick()
+ for(const el of document.querySelectorAll('#suggested button'))el.onclick=()=>{
+   $('instrument').value=el.dataset.meter
+   run.pair=el.dataset.points?el.dataset.points.split(' '):null
+   pick()
+   $('measure').scrollIntoView({block:'nearest'})
+ }
  $('cause').value=s.rootCause||''
  $('cause').onchange=()=>{run.s.rootCause=$('cause').value;save()}
  $('apply').onclick=()=>{

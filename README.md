@@ -6,6 +6,8 @@ See [residential training notes](docs/RESIDENTIAL.md) for the model, coach, scor
 
 ## Training center
 
+Use **Service calls** or open `mobile.html#residential` to search all 28 residential exercises by equipment, symptom or call number. Simulator jobs and Academy cases keep separate progress. In an Academy case, expand **Where should I test?** to select a suggested instrument and test points. Record each measurement yourself. The blind assessment stays separate.
+
 Choose **Academy** for 16 additional instrument-based cases, a searchable 33-component explorer, nine refrigerant P–T tables, seven calculators and a manual worksheet. The academy and the residential work order keep separate progress. See [training center notes](docs/TRAINING.md).
 
 ## Control circuit and electrical bay

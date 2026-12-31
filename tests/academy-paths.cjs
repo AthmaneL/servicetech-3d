@@ -23,6 +23,17 @@ const assert=require('node:assert/strict')
       go(call.id)
       const furnace=call.equipmentId==='furnace-80'
       const overflow=document.querySelector('dialog .body').scrollWidth>document.querySelector('dialog .body').clientWidth+1
+      const presets=document.querySelectorAll('#suggested button')
+      if(presets.length<3)throw Error(call.id+' missing suggested tests')
+      for(const button of presets){
+        button.click()
+        if(find('#instrument').value!==button.dataset.meter)throw Error(call.id+' wrong meter')
+        if(button.dataset.points){
+          const pair=[find('#red').value,find('#black')?.value].filter(Boolean)
+          if(pair.join(' ')!==button.dataset.points||find('#displayA').textContent.includes('----'))throw Error(call.id+' invalid test '+button.textContent)
+        }
+      }
+      select('#instrument','VAC')
       click('#measure')
       select('#instrument',furnace?'Manometer':'A')
       click('#measure')

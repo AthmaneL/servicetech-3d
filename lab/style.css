@@ -387,3 +387,24 @@ dialog.large:has(.academyBay){width:min(1000px,95vw)}
 .academyBay{grid-template-columns:1.1fr 1fr;gap:24px}
 .equipmentView{position:sticky;top:0;align-self:start;background:var(--panel)}
 }
+#jobs [hidden]{display:none}
+#jobs .call span{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+#jobs .call>svg:first-child{color:var(--hot)}
+#jobs .call>svg:last-child{flex-shrink:0}
+.equipmentTabs{display:flex;padding:4px;border-radius:10px;background:#0d1015;margin:14px 0 10px;gap:3px}
+.equipmentTabs button{flex:1 auto;min-height:40px;font-size:13px;padding:4px}
+.equipmentTabs [aria-pressed=true]{background:var(--hot);color:#211309;font-weight:650}
+#symptoms{width:100%;font-size:16px}
+.resultLine{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+#resetSearch{min-height:42px;color:var(--hot);font-size:13px}
+#suggested{margin:12px 0}
+#suggested summary{color:#ffac73}
+#suggested>div{display:flex;flex-wrap:wrap;gap:6px}
+#suggested button{background:#29323c;color:#def0ff;font-size:13px;min-height:42px;padding:7px 10px;flex:1 auto}
+.specialties .grid{margin-top:10px}
+#directory .equipmentTabs{margin-top:0}
+#directory .specialties{margin:8px 0 0;padding:7px 0}
+.callExtras{display:flex;gap:7px;margin-top:10px}
+.callExtras button{flex:1 auto;min-height:42px;font-size:12px;padding:6px;gap:5px}
+.callExtras svg{width:16px}
+@media(max-width:480px){.equipmentTabs button{font-size:12px}.equipmentTabs button:first-child{min-width:36px}}

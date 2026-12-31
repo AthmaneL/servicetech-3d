@@ -1,0 +1,36 @@
+const {chromium,webkit}=require('playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await (process.env.WEBKIT?webkit:chromium).launch(process.env.WEBKIT?{}:{executablePath:process.env.CHROMIUM_PATH})
+ try{
+  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true})
+  p.setDefaultTimeout(6000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.goto((process.argv[2]||'http://127.0.0.1:4173/')+'#residential')
+  await p.waitForSelector('#jobs')
+  const count=()=>p.locator('#jobs button:visible').count()
+  assert.equal(await count(),28)
+  await p.screenshot({path:'/tmp/directory.png'})
+  for(const [system,n] of [['split',16],['furnace',9],['heatpump',3]]){
+   await p.tap('[data-system="'+system+'"]')
+   assert.equal(await count(),n)
+  }
+  await p.fill('#symptoms','iced')
+  assert.equal(await count(),1)
+  await p.tap('#resetSearch')
+  await p.fill('#symptoms','blank thermostat')
+  assert.equal(await count(),2)
+  await p.fill('#symptoms','nothing matches')
+  assert.ok(await p.isVisible('#noCalls'))
+  await p.fill('#symptoms','SC-000206')
+  await p.tap('#jobs button:visible')
+  await p.tap('#suggested summary')
+  await p.tap('[data-meter="µA"]')
+  assert.equal(await p.inputValue('#red'),'FS')
+  assert.equal(await p.inputValue('#black'),'FS-GND')
+  assert.match(await p.innerText('#measure'),/0 distinct/)
+  assert.deepEqual(errors,[])
+  console.log('PASS residential directory, search, filters and flame signal setup')
+ }finally{await browser.close()}
+})()

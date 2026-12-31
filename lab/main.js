@@ -1,5 +1,6 @@
 import {leaveStation} from './academy.js'
-import {studio} from './studio.js'
+import {directory,bindDirectory} from './residential.js'
+import {studio,guidedCases} from './studio.js'
 import {recovery as renderRig} from './recovery.js'
 import {bench,motors} from './bench.js'
 import {wiring,mapState,selectMap,route} from './maps.js'
@@ -210,11 +211,19 @@ function sequence(){
   show('sequence','Ignition sequence',p.heating?'<p>Accelerated replay · last heating demand</p>'+p.sequence.map((x,i)=>`<div class="step" style="animation-delay:${i*.23}s">${icon('chevron-right')}${x}</div>`).join('')+record('sequence'):'<p>No heating demand. Check season, power and setpoint.</p>')
 }
 function calls(){
-  show('calls','Service calls',`<div class="dispatch"><div><small>Assessment</small><h3>Take a blind call</h3><p>15 minutes · random conditions · no coaching</p></div>${b('new:exam','Start assessment','shuffle','primary')}</div>
-    <h3>Practice calls</h3>
-    <div class="grid">${ids.map(id=>`<button class="call" data-act="new:${id}">${icon(heatCall(id)?'flame':'snowflake')}<div><small>#${number(id)} · ${heatCall(id)?'Heating':'Cooling'}</small><b>${cases[id][0]}</b></div>${icon(journal.some(j=>j.id===id&&j.phase==='complete')?'circle-check':'chevron-right',17)}</button>`).join('')}</div>
-    ${s.exam&&!closed()?'':b('drill:0','Callback clinic · 4 quick cases','graduation-cap','secondary wide')}
-    <h3>Specialty workbenches</h3>${links()}`,true)
+  const assessing=s.exam&&!closed()
+  const items=ids.map(id=>{
+    const active=!s.exam&&!closed()&&s.id===id&&Boolean(s.notes.length||s.hints||s.errors||s.blocks||s.memo||s.rig||s.phase==='verify'||s.cycle)
+    return {id:'#'+number(id),system:heatCall(id)?'furnace':'split',mode:'Simulator',
+      title:cases[id][0],complaint:cases[id][1],action:active?'close':'new:'+id,
+      active,complete:journal.some(j=>j.id===id&&j.phase==='complete')}
+  })
+  if(!assessing)items.push(...guidedCases())
+  const extras=`<div class="callExtras">${b('new:exam','15 min assessment','shuffle','secondary')}
+    ${assessing?'':b('drill:0','Callback clinic','graduation-cap','secondary')}</div>
+    <details class="specialties"><summary>Specialty workbenches</summary>${links()}</details>`
+  show('calls','Residential service calls',directory(items,extras),true)
+  bindDirectory()
 }
 function links(){
   return '<div class="grid">'+[['controls','Thermostat & furnace'],['electrical','Electrical safety bay'],['furnace','Ignition simulator'],['control-power','Control power'],['library','Equipment library & more calls']].map(([href,t])=>`<a href="${href}.html">${t} ${icon('arrow-up-right',16)}</a>`).join('')+'</div>'
@@ -520,6 +529,7 @@ $('scene').addEventListener('wheel',e=>{
   e.preventDefault();scale(e.deltaY>0?.91:1.1)
 },{passive:false})
 render()
+if(location.hash==='#residential')calls()
 if(location.hash==='#academy')action('studio:home')
 document.addEventListener('visibilitychange',()=>{
   if(sound&&panel!=='studio')machinery(!document.hidden,place,plant(s))
