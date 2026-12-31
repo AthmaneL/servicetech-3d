@@ -1,11 +1,11 @@
 # ServiceTech Pro · residential field lab
 
-[Run a service call](../pro.html?v=9.0) or [study a working furnace](../pro.html?v=9.0#heat). Use the speaker button once to enable synthesized equipment sound. The photo workspace runs without WebGL. Walk in 3D adds orbit, lateral movement and zoom in a utility room or outside at the condensing unit. Controls use touch or a mouse.
+[Run a service call](../pro.html?v=9.1) or [study a working furnace](../pro.html?v=9.1#heat). Synthesized equipment sound starts on first interaction. The speaker control shows its state and remembers mute. If the browser interrupts playback, tap Retry. The photo workspace runs without WebGL. Walk in 3D adds orbit, lateral movement and zoom in a utility room or outside at the condensing unit. Controls use touch or a mouse.
 
 ## Work a call
 
 1. Open Job and ask the customer about the symptoms. Check the nameplate. Dispatch also offers healthy heating and cooling references that suspend a practice call. Use Next stage to pause the reference at a transition. Return with Back to my job.
-2. Visit the thermostat, furnace and outdoor unit. Inspect the markers or use Service. Panel and Cutaway control an inspection view. Use virtual isolation before removing screws or testing capacitance or resistance. The simulated instruments have access to test points through the inspection view.
+2. Visit the thermostat, furnace and outdoor unit. Inspect the markers or use Service. Use Show cover and Inside view while running. To practice removal, show the cover and use virtual isolation before tapping the four bolts. Restore power & run keeps fully open views visible with guards and interlocks simulated. Partial covers are secured on restore. Use isolation for capacitance and resistance tests. During isolation or a 24 V fault the lab shows the room temperature and saved setpoint separately from the simulated control power status. The simulated instruments have access to test points through the inspection view.
 3. Use Meter to fit the leads, set the dial and place probes. The A range opens a single-conductor clamp. Schematics links to test locations. Use the manifold sensor valves and line clamps for running readings. The separate R-410A calculator cannot submit evidence.
 4. Log relevant observations. Readings may need airflow, a call for operation or 30 simulated seconds of continuous compressor operation. After each repair, take new measurements for remaining faults.
 5. Open Job and choose Diagnose & repair. Explain your reasoning. The simulator checks recorded evidence and the selected cause. It saves your explanation without grading the writing.
@@ -24,4 +24,4 @@ The active job and up to 40 recent reports are saved in this browser's local sto
 
 ## Testing
 
-Run `npm test` for the engine tests, including all 359 combinations. Serve the repository at port 4173 and run `node tests/pro.cjs` and `node tests/pro-rig.cjs` with Playwright installed. The first script also supports `WEBKIT=1`. Both scripts accept a complete Pro URL as the first argument.
+Run `npm test` for the engine tests, including all 359 combinations. Serve the repository at port 4173 and run `node tests/pro.cjs` and `node tests/pro-rig.cjs` with Playwright installed. Use `node tests/pro-controls.cjs` for audio, panel and thermostat regression checks. The controls and Pro work order tests also support `WEBKIT=1`. All three scripts accept a complete Pro URL as the first argument.

@@ -17,7 +17,7 @@ export function decorate({T,scene,renderer,camera,controls,indoor,box,cylinder,p
  const map=new T.CanvasTexture(concrete);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(8,8);map.colorSpace=T.SRGBColorSpace
  const ground=box(scene,0xedece7,0,floor-.05,0,26,.1,26)
  ground.material.map=map
- const frost=[],panelScrews=plate.children.filter(o=>o.geometry.type==='CylinderGeometry')
+ const frost=[],panelScrews=plate.children.filter(o=>o.userData.bolt!=null)
  const dust=[]
  let element,glow
  if(indoor){
@@ -81,7 +81,7 @@ export function decorate({T,scene,renderer,camera,controls,indoor,box,cylinder,p
  return {perspective,
   update(p){
    plate.visible=p.cover>0
-   panelScrews.forEach((o,i)=>{o.visible=i<p.cover;o.children.forEach(c=>c.visible=o.visible)})
+   for(const o of panelScrews)o.visible=p.screws?p.screws.includes(o.userData.bolt):o.userData.bolt<p.cover
    for(const obj of frost){obj.visible=p.ice>.01;obj.material.opacity=p.ice*.96}
    if(element){
      const t=p.heat||0

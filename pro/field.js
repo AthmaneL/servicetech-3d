@@ -4,14 +4,17 @@ import {freshMeter,manualMeter} from '../lab/dmm.js'
 import {wiring,mapState,route,selectMap} from '../lab/maps.js'
 import {recovery} from '../lab/recovery.js'
 import {leavePad} from '../lab/pad.js'
-import * as audio from '../lab/core/audio.js'
+import * as audio from './sound.js'
 import * as desk from './desk.js'
 import {advice,conversation,localQuestion} from './mentor.js'
 import {makeView} from './view.js'
 
 const load=(key,base)=>{try{return JSON.parse(localStorage.getItem('stPro2-'+key))??base}catch{return base}}
-let s=load('job',null),jobs=load('career',[]),speed=3,playing=true,sound=false,topic='',hand=freshMeter(),live,season=false,proposed,reportJob,toastId,lastClosed=false
+let s=load('job',null),jobs=load('career',[]),speed=3,playing=true,topic='',hand=freshMeter(),live,season=false,proposed,reportJob,toastId
 if(!s)s=step(newJob(),18)
+// Migrate saved v9.0 inspection windows. Zero means the internals are visible.
+for(const k of ['in','out'])if(s.cutaway?.[k])s.panels[k]=0
+delete s.cutaway
 let suspended
 const modal=$('modal')
 const get=()=>({s,p:read(s),playing,speed})
@@ -42,7 +45,8 @@ modal.onclick=e=>{if(e.target===modal){
 }}
 const tools=[['meter','Meter','zap'],['manifold','Manifold','gauge'],['air','Airflow','wind'],['temp','Probes','thermometer'],['map','Schematics','network'],['trends','Trends','chart-line'],['kit','Service','wrench'],['work','Job','clipboard-list']]
 function nav(){
- $('mainNav').innerHTML=b('dispatch','Dispatch','clipboard-list','','aria-label="Dispatch"')+b('career','Career','award','','aria-label="Career"')+'<a href="mobile.html?v=8.4" aria-label="Classic simulator">'+icon('layers-3')+'Classic</a>'+ib('sound',sound?'volume-2':'volume-x','Equipment sound')+ib('help','circle-help','How to play')
+ $('mainNav').innerHTML=b('dispatch','Dispatch','clipboard-list','','aria-label="Dispatch"')+b('career','Career','award','','aria-label="Career"')+'<a href="mobile.html?v=8.4" aria-label="Classic simulator">'+icon('layers-3')+'Classic</a><button type="button" data-act="sound" id="soundControl"></button>'+ib('help','circle-help','How to play')
+ audio.showSound()
  $('kit').innerHTML=tools.map(([cmd,title,ic])=>b(cmd,title,ic)).join('')
 }
 function rail(){
@@ -74,22 +78,18 @@ function sync(){
  }
  if($('proofRead'))$('proofRead').innerHTML=row('Operating state',p.stage)+row('Airflow',p.flow+' CFM')+row('Temperature difference',Math.abs(p.delta)+' °F')+(s.heat?'':row('SH / SC',p.running?p.sh+' / '+p.sc+' °F':'—'))
  if(topic==='rig'&&s.rig&&$('pumpTrace'))updateRecovery()
- const audible=sound&&playing&&!document.hidden&&!s.finished
- if(sound){
-   audio.setMuted(!audible)
-   if(audible&&lastClosed!==p.closed)audio.playContactor(p.closed)
-   if(audible&&s.ids.includes('drop')&&p.cool&&p.coilV<20&&s.age%6===1)audio.playContactor(false)
-   lastClosed=p.closed
-   const outdoor=view.place()==='out'
-   audio.syncEquipmentSound(audible?(outdoor?{fan:p.fan,compressor:p.running,compressorLocked:p.closed&&!p.fan&&!s.headTrip}:{...p.v,blower:p.blower,compressorLocked:p.cool&&!p.blower}):{})
- }
+ audio.update(s,p,view.place(),playing)
 }
 function boot(){
  playing=!s.finished
+ if(playing)audio.resume()
  nav();view.command('start',s.heat?'in':'out');rail();persist()
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();audio.setMuted(true)}else sync()})
-window.addEventListener('pagehide',persist)
+function hide(){persist();audio.silence()}
+function reveal(){audio.resume();sync()}
+document.addEventListener('visibilitychange',()=>document.hidden?hide():reveal())
+window.addEventListener('pagehide',hide)
+window.addEventListener('pageshow',e=>{if(e.persisted)reveal()})
 setInterval(()=>{
  if(document.hidden||s.finished)return
  if(playing||s.exam)s.elapsed++
@@ -146,7 +146,7 @@ function showWork(){
 }
 function power(){
  if(s.rig)return action('continue')
- show('power','Safety station','<small>Simulation only</small><p>'+(s.power?'The virtual safety procedure isolates both electrical feeds, checks the tester, proves absence of voltage and discharges stored energy before component testing.':'The virtual rig is locked out. Restoring power parks the probes and closes the access panels. Use the inspection window for operating tests.')+'</p>'+b('toggle',s.power?'Run virtual isolation':'Reassemble & restore',s.power?'lock':'lock-open','primary wide')+'<p>Real service requires qualified personnel and equipment-specific safety procedures.</p>')
+ show('power','Safety station','<small>Simulation only</small><p>'+(s.power?'The virtual safety procedure isolates both electrical feeds, checks the tester, proves absence of voltage and discharges stored energy before component testing.':'The virtual rig is locked out. Restore power to resume the simulation. Open views stay open. The lab simulates secured guards and active interlocks during operation.')+'</p>'+b('toggle',s.power?'Run virtual isolation':'Restore power & run',s.power?'lock':'lock-open','primary wide')+'<p>Real service requires qualified personnel and equipment-specific safety procedures.</p>')
 }
 function diagnose(){
  if(s.demo)return showWork()
@@ -201,7 +201,7 @@ function updateRecovery(){
  }
 }
 function finish(){
- s.finished=true;playing=false;audio.setMuted(true)
+ s.finished=true;playing=false;audio.silence()
  if(!s.expired){s.verified=true;log(s,'proof')}
  jobs.unshift(JSON.parse(JSON.stringify(s)));jobs=jobs.slice(0,40)
  try{localStorage.setItem('stPro2-career',JSON.stringify(jobs))}catch{}
@@ -268,7 +268,7 @@ function action(cmd){
  case 'work':return showWork()
  case 'kit':return serviceKit()
  case 'practice':persist();location.href='mobile.html?v=8.4#tools3d';return
- case 'help':return show('help','A service call from start to finish','<p>Ask the customer what happened. Use the white markers to inspect the installation, or enter 3D and tap components. Drag the view, zoom in or move sideways.</p><p>Use Meter for manual probes and Service for visual checks. Log at least two relevant measurements. For isolated tests use the safety station first.</p><p>Open Job → Diagnose & repair. After a repair, restore power, run the system and verify its performance. A second fault may still be present.</p><p>The clock runs at 3× initially. Speed changes simulated time only. Assessments use 15 minutes of visible browser time. Values, isolation steps and estimates are illustrative.</p>'+b('spec','Training targets','book-open','secondary wide'))
+ case 'help':return show('help','A service call from start to finish','<small>ServiceTech Pro 9.1</small><p>Tap Sound to hear equipment in the selected view. A paused or isolated system is quiet. If playback is interrupted, tap Retry.</p><p>Ask the customer what happened. Use white markers or tap components in 3D. Inside view lets you watch the system running. For bolt practice show the cover, isolate power and tap the hex heads. Restore power to run in the same view. Drag the view, zoom in or move sideways.</p><p>Use Meter for manual probes and Service for visual checks. Log at least two relevant measurements. For isolated tests use the safety station first.</p><p>Open Job → Diagnose & repair. After a repair, restore power, run the system and verify its performance. A second fault may still be present.</p><p>The clock runs at 3× initially. Speed changes simulated time only. Assessments use 15 minutes of visible browser time. Values, isolation steps and estimates are illustrative.</p>'+b('spec','Training targets','book-open','secondary wide'))
  case 'spec':return show('spec','Equipment reference','<small>Training fixture · 3 ton TXV</small>'+[
  ['Charge','6 lb 8 oz + '+s.extra+' oz line'],['SH / SC','8–12 °F each'],['Airflow','1,200 CFM'],['External static','≤ 0.50 in. w.c.'],['Filter loss','≤ 0.15 in. w.c.'],['Cooling split','16–22 °F'],['Heating rise','35–55 °F'],['Dual run','45/5 µF ±6%'],['Blower capacitor','10 µF ±6%'],['Coil resistance','15–20 Ω'],['Compressor RLA','16 A'],['Draft closes','≤ −0.90 in. w.c.'],['Flame proof','≥ 1 µA'],['Cold igniter','40–90 Ω']].map(a=>row(...a)).join('')+'<p>Use the actual manufacturer data for real equipment. Targets here describe this particular simulation.</p>')
  case 'reference':return reference(v==='heat')
@@ -300,10 +300,12 @@ function action(cmd){
  case 'ask':s.asked??=[];s.asked.push(+v);persist();return action('interview')
  case 'notes':return show('notes','Evidence log',desk.recorded(s))
  case 'sound':
-   try{audio.unlockAudio();sound=!sound;audio.setMuted(!sound);nav()}catch{notify('Audio unavailable in this browser.')}
+   audio.toggle(notify)
    break
  case 'speed':speed=speed===3?10:speed===10?1:3;break
- case 'pause':playing=!playing;break
+ case 'pause':
+   if(s.finished)return reference(s.heat)
+   playing=!playing;break
  case 'part':return inspect(v)
  case 'meter':return openMeter(v)
  case 'quickMeter':return show('quick','Test locations',[['contact','Contactor','L1/L2 · T1/T2 · A1/A2'],['board','Furnace board','X1 · R · G · Y · W · C'],['cap','Dual capacitor','C · FAN · HERM'],['blower','Blower capacitor','B1 · B2'],['igniter','Igniter','H1 · H2']].map(([k,t,d])=>desk.ticket('meter:'+k,t,d)).join(''))
@@ -334,35 +336,46 @@ function action(cmd){
  case 'power':case 'capSafety':return power()
  case 'toggle':
    if(s.rig)return runRig()
-   s.power=!s.power;hand.tips=[];s.cutaway={}
-   if(s.power){s.panels={out:4,in:4};s.screws={}}
-   close();view.draw();step(s);notify(s.power?'Power restored · covers fitted':'Virtual isolation complete · stored energy released');break
+   s.power=!s.power
+   hand.tips=[]
+   if(s.power){
+     playing=true
+     // Keep a fully open inspection view. Secure any partially loosened cover.
+     for(const k of ['in','out'])if(s.panels[k])s.panels[k]=4
+     s.screws={}
+   }
+   step(s)
+   close()
+   view.panel()
+   notify(!s.power?'Power isolated · stored energy released':!read(s).board?'Power restored · check the 24 V circuit':!read(s).call?'Power restored · check the thermostat for demand':'Running simulation · safety guards secured')
+   break
  case 'cover':{
    const k=view.place()
-   if(s.panels[k]){
-     if(s.power){
-       s.cutaway??={};s.cutaway[k]=!s.cutaway[k]
-       view.panel();notify(s.cutaway[k]?'Inspection view · panel still installed':'Panel visible');return
-     }
-     if($('environment').classList.contains('model'))return action('bolt')
-     notify('Tap each screw on the cover.');return
-   }
-   s.panels[k]=4;s.screws??={};delete s.screws[k];s.cutaway={};view.panel();notify('Access panel fitted');break
+   if(!s.power&&s.panels[k])return action('bolt')
+   s.panels[k]=s.panels[k]?0:4
+   if(s.screws)delete s.screws[k]
+   view.panel()
+   notify(s.panels[k]?'Panel visible · isolate to remove bolts':'Inside view · simulated interlocks active')
+   break
  }
  case 'bolt':{
    if(s.power)return power()
    const k=view.place()
    const screws=s.screws?.[k]??[0,1,2,3].slice(0,s.panels[k])
-   screws.splice(v===undefined?screws.length-1:screws.indexOf(+v),1)
+   const index=v===undefined?screws.length-1:screws.indexOf(+v)
+   if(index<0)return
+   screws.splice(index,1)
    s.screws??={};s.screws[k]=screws
    s.panels[k]=screws.length
-   view.panel();notify(s.panels[k]?s.panels[k]+' fasteners remaining':'Cover removed');break
+   view.panel()
+   notify(s.panels[k]?s.panels[k]+' bolts remaining':'Panel removed · restore power to watch the simulation')
+   break
  }
  case 'set':s.target=Math.max(50,Math.min(90,s.target+Number(v)));step(s);break
  case 'fanOn':s.fanOn=!s.fanOn;step(s);if(topic==='manual')openMeter();break
  case 'hvac':case 'schematic':s.mode=v==='Off'?'Off':s.heat?'Heat':'Cool';step(s);if(topic==='map')schematic();break
  case 'restart':if(!s.heat)return notify('Choose a heating dispatch first.');if(!s.power)return power()
-   s.power=false;step(s);s.power=true;s.mode='Heat';step(s);break
+   s.power=false;step(s);s.power=true;s.mode='Heat';playing=true;step(s);break
  case 'repair':return diagnose()
  case 'continue':return runRig()
  case 'fix':return doRepair()
@@ -373,9 +386,14 @@ function action(cmd){
  }
  view.controls();sync();persist()
 }
+// A touch on the equipment canvas may never produce a click on mobile Safari.
+document.addEventListener('pointerup',e=>{
+ if(!e.target.closest('[data-act="sound"]'))audio.gesture()
+})
 document.addEventListener('click',e=>{
  const cmd=e.target.closest('[data-act]')?.dataset.act
- if(cmd){if(sound)audio.playClick();action(cmd)}
+ if(cmd!=='sound')audio.gesture()
+ if(cmd){if(cmd!=='sound')audio.click();action(cmd)}
 })
 boot()
 if(location.hash==='#dispatch')action('dispatch')

@@ -36,8 +36,11 @@ export function build(root,location,inspect,decorate){
   const pipe=(g,c,r,...pts)=>shape(g,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),32,r,8),c,0,0,0)
   const screws=(g,x,y,z,w,h)=>{
     for(const i of [-1,1])for(const j of [-1,1]){
-      cylinder(g,metal,x+w*i,y+h*j,z,.025,.025,pi/2)
-      box(g,black,x+w*i,y+h*j,z+.014,.029,.005,.003)
+      const bolt=decorate&&g===plate
+      if(bolt&&indoor&&j*y<0)continue
+      const head=cylinder(g,bolt?0xf4b260:metal,x+w*i,y+h*j,z,bolt ? .047 : .025,.025,pi/2)
+      const slot=box(g,black,x+w*i,y+h*j,z+.014,bolt ? .06 : .029,bolt ? .012 : .005,.003)
+      if(bolt)head.userData.bolt=slot.userData.bolt=(j<0?2:0)+(i>0?1:0)
     }
   }
   const plate=part(null,0,0,1)
@@ -235,7 +238,8 @@ export function build(root,location,inspect,decorate){
     if(!pointer||Math.hypot(e.clientX-pointer[0],e.clientY-pointer[1])>5)return
     const bounds=canvas.getBoundingClientRect(),ray=new T.Raycaster()
     ray.setFromCamera(new T.Vector2((e.clientX-bounds.x)*2/bounds.width-1,1-(e.clientY-bounds.y)*2/bounds.height),camera)
-    let hit=ray.intersectObjects(parts.filter(g=>g.visible),true)[0]?.object
+    let hit=ray.intersectObjects(parts.filter(g=>g.visible),true).find(h=>h.object.visible)?.object
+    if(room&&hit?.userData.bolt!=null){inspect('bolt:'+hit.userData.bolt);return}
     while(hit?.parent&&hit.parent!==scene)hit=hit.parent
     if(hit===plate){if(room)inspect('cover');else plate.visible=false;invalidate()}
     if(hit?.userData.key)inspect(hit.userData.key)

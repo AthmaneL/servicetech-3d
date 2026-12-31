@@ -27,7 +27,9 @@ function compressorVoice(ctx, dest) {
   const partials = [
     [46, 0.62, "sine"],
     [92, 0.24, "triangle"],
-    [138, 0.08, "sine"]
+    [138, 0.12, "sine"],
+    [230, 0.18, "sine"],
+    [322, 0.09, "sine"]
   ];
   for (const [frequency, level, type] of partials) {
     const osc = ctx.createOscillator();
@@ -66,7 +68,7 @@ function hum(ctx, dest, frequency, type = "sawtooth") {
 }
 export function unlockAudio() {
   if (typeof window === "undefined") return;
-  if (!rig) {
+  if (!rig || rig.ctx.state === "closed") {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const master = ctx.createGain();
     master.gain.value = muted ? 0 : 0.7;
@@ -85,6 +87,7 @@ export function unlockAudio() {
     hum(ctx, inducer, 92);
     loopNoise(ctx, blower, 180, 0.6);
     hum(ctx, blower, 58);
+    loopNoise(ctx, blower, 860, 0.62);
     compressorVoice(ctx, compressor);
     loopNoise(ctx, fan, 260, 0.32);
     loopNoise(ctx, fan, 620, 0.5);
@@ -95,7 +98,9 @@ export function unlockAudio() {
     hum(ctx, locked, 120, "sawtooth");
     rig = { ctx, master, inducer, blower, compressor, fan, flame, locked };
   }
-  if (rig.ctx.state === "suspended") void rig.ctx.resume();
+  // Safari may report "interrupted" after a phone call or app switch.
+  if (rig.ctx.state !== "running") rig.ctx.resume().catch(() => {});
+  return rig.ctx;
 }
 export function setMuted(next) {
   muted = next;
@@ -121,15 +126,15 @@ export function syncEquipmentSound(state) {
     lockedWasOn = Boolean(state.compressorLocked);
     return;
   }
-  ramp(rig.inducer, state.inducer ? 0.045 : 0, state.inducer ? 0.12 : 0.28);
-  ramp(rig.blower, state.blower ? 0.05 : 0, state.blower ? 0.35 : 0.7);
-  ramp(rig.fan, state.fan ? 0.06 : 0, state.fan ? 0.55 : 1.25);
-  ramp(rig.flame, state.flame ? 0.03 : 0, state.flame ? 0.08 : 0.05);
-  const locked = Boolean(state.compressorLocked);
-  const running = Boolean(state.compressor) && !locked;
+  ramp(rig.inducer, state.inducer ? 0.085 : 0, state.inducer ? 0.12 : 0.28);
+  ramp(rig.blower, state.blower ? 0.095 : 0, state.blower ? 0.35 : 0.7);
+  ramp(rig.fan, state.fan ? 0.14 : 0, state.fan ? 0.55 : 1.25);
+  ramp(rig.flame, state.flame ? 0.115 : 0, state.flame ? 0.08 : 0.05);
+  const locked = Boolean(state.compressorLocked || state.stalled);
+  const running = Boolean(state.compressor) && !state.compressorLocked;
   if (running && !compressorWasOn) playCompressorStart();
   if (locked && !lockedWasOn) playLockedBuzz();
-  ramp(rig.compressor, running ? 0.075 : 0, running ? 0.22 : 0.4);
+  ramp(rig.compressor, running ? 0.135 : 0, running ? 0.22 : 0.4);
   ramp(rig.locked, locked ? 0.09 : 0, locked ? 0.06 : 0.22);
   compressorWasOn = running;
   lockedWasOn = locked;

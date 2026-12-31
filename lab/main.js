@@ -53,7 +53,7 @@ function tick(){
 }
 function header(){
   $('tabs').innerHTML=b('sim','Simulator','box','current')+b('calls','Service calls','clipboard-list')+b('progress','Progress','chart-no-axes-column')+b('studio:home','Academy','graduation-cap')
-  $('extras').innerHTML='<a href="pro.html?v=9.0" style="color:#ff995c;font-weight:700;padding:6px">Pro</a>'+b('guide','Field guide','book-open','reference')+ib('sound',sound?'volume-2':'volume-x',sound?'Mute equipment audio':'Enable equipment audio')+ib('help','circle-help','How to use the lab')
+  $('extras').innerHTML='<a href="pro.html?v=9.1" style="color:#ff995c;font-weight:700;padding:6px">Pro</a>'+b('guide','Field guide','book-open','reference')+ib('sound',sound?'volume-2':'volume-x',sound?'Mute equipment audio':'Enable equipment audio')+ib('help','circle-help','How to use the lab')
 }
 function rail(){
   $('tools').innerHTML='<small>Tools</small>'+Object.entries(tools).map(([id,[ic,name]])=>b('tool:'+id,name,ic,id===tool?'current':'','aria-pressed="'+(id===tool)+'"')).join('')+

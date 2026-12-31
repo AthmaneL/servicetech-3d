@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test tests/engine.test.js tests/bay.test.js tests/furnace.test.js tests/plant.test.js tests/academy.test.js tests/pro.test.js",
     "serve": "python3 -m http.server 4173",
-    "test:e2e": "node tests/bay-browser.cjs && node tests/browser.cjs && node tests/furnace-browser.cjs && node tests/control-power.cjs && node tests/system.cjs && node tests/residential.cjs && node tests/field.cjs && node tests/cycle.cjs && node tests/center.cjs && node tests/academy-paths.cjs && node tests/directory.cjs && node tests/playback.cjs && node tests/manual.cjs && node tests/pad.cjs && node tests/pro.cjs && node tests/pro-rig.cjs",
+    "test:e2e": "node tests/bay-browser.cjs && node tests/browser.cjs && node tests/furnace-browser.cjs && node tests/control-power.cjs && node tests/system.cjs && node tests/residential.cjs && node tests/field.cjs && node tests/cycle.cjs && node tests/center.cjs && node tests/academy-paths.cjs && node tests/directory.cjs && node tests/playback.cjs && node tests/manual.cjs && node tests/pad.cjs && node tests/pro.cjs && node tests/pro-rig.cjs && node tests/pro-controls.cjs",
     "preview": "python3 serve.py"
   },
   "devDependencies": {

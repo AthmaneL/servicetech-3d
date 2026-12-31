@@ -120,13 +120,13 @@ export function hotSurface(v,duration=0){
 }
 export const radiance='<radialGradient id="radiance"><stop stop-color="#ffca59"/><stop offset=".37" stop-color="#ff700a" stop-opacity=".69"/><stop offset="1" stop-color="#ff3500" stop-opacity="0"/></radialGradient>'
 function controlFace(v){
- const on=v.power!==false,request=v.call,mode=v.type==='split'?'Cool':'Heat'
+ const on=v.power!==false,request=v.call,mode=v.mode??(v.type==='split'?'Cool':'Heat')
  const target=v.target??(mode==='Cool'?72:70),room=v.room??(request?mode==='Cool'?78:64:target)
  return `<g transform="translate(17 22)">
  ${box(3,6,163,118,'#0004','none',17)+box(0,4,163,116,'#a39e95','none',17)+box(0,0,163,115,'#f7f5ef','#e4e0d6',17)}
  ${label(80,18,'ServiceTech','#505457',13)}
  ${box(12,25,108,77,'#52534e')+box(15,28,102,71,on?'#c8d8bc':'#99a093')}
- ${on?label(38,44,'Inside','#283126',13)+label(44,76,room+'°','#1f2b20',33)+label(92,44,'Set','#273423',13)+label(94,67,target+'°','#273423',19)+label(65,92,request?mode+' on':'Standby','#273423',14):''}
+ ${on?label(38,44,'Inside','#283126',13)+label(44,76,room+'°','#1f2b20',33)+label(92,44,'Set','#273423',13)+label(94,67,target+'°','#273423',19)+label(65,92,request?mode+' on':mode==='Off'?'Off':'Standby','#273423',14):v.offline?label(66,68,v.offline,'#30392b',18):''}
  ${[0,1].map(i=>box(126,25+i*41,28,35,'#e6e4dd','#c8c3be',8)+label(140,48+i*41,i?'▼':'▲','#464744',14)).join('')}</g>`
 }
 function furnacePhoto(v,duration){
