@@ -1,5 +1,11 @@
 # ServiceTech · Field Simulator
 
+[Open ServiceTech Pro](pro.html?v=9.0) · [Watch furnace startup](pro.html?v=9.0#heat) · [Watch cooling](pro.html?v=9.0#cool) · [Choose a service call](pro.html?v=9.0#dispatch)
+
+Pro pairs the manual instruments and movable 3D tools with a changing system, a customer interview and a work order. Start with the blower call or use Dispatch to select one to three concurrent faults. Read the [field lab notes](docs/PRO.md) for the model, controls and limitations.
+
+## Classic lab
+
 Open the [residential lab](index.html) on an HTTP server. Inspect a split AC and gas furnace in photographic views or interactive 3D, record readings, diagnose a fault, select a simulated repair and verify performance. Twelve practice calls and randomized 15-minute assessments share one installation model. The Field guide lists targets for the simulated fixture. Choose Service calls for the specialty workbenches.
 
 See [residential training notes](docs/RESIDENTIAL.md) for the model, coach, scoring, verification requirements and limitations. To run the downloaded source package locally with Python 3.10 or later, run `python3 serve.py` and visit http://localhost:3000. Static hosting needs no Python runtime.

@@ -91,9 +91,15 @@ export function recovery(photo,s,show,persist,done,practice=false){
  if(!r.lines)Object.assign(r,{stage:0,step:0,actions:[],lines:[]})
  const {stage,step,extra}=r
  const [name,tool,tank,steps]=stations[stage]
- const [task,a,c]=steps[step],mass=104+extra,charge=task==='Weigh in charge'
+ const [baseTask,a,c]=steps[step],mass=104+extra,charge=baseTask==='Weigh in charge'
+ const pro=!!s.service
+ const task=stage===1&&step===0?({restriction:'Replace restricted liquid drier',over:'Inspect circuit before recharging'}[s.service]||baseTask):baseTask
+ const recovered=pro&&s.service!=='charge'?mass+(s.service==='over'?16:0):68
+ if(pro){r.since??=Date.now();r.mass=recovered}
+ const seconds=pro?({'0-10':Math.ceil((recovered-2)/22),'1-5':3,'2-4':7,'2-5':6,'3-10':5}[stage+'-'+step]||0):0
+ const until=seconds?r.since+seconds*1000:0
  const display=[
- step>10?'NET 68 oz':step>9?'NET 66 oz':step?'NET 0 oz':'Scale empty',
+ step>10?'NET '+recovered+' oz':step>9?'NET '+(recovered-2)+' oz':step?'NET 0 oz':'Scale empty',
  step>5?'Hold passed':step>4?'Holding':'Isolated',
  step>4?'410 microns':step>3?'350 microns':'— µm',
  step>9?'−'+mass+' oz':step>7?'0 oz':step?'20 lb 0 oz':'Scale empty'
@@ -110,6 +116,7 @@ export function recovery(photo,s,show,persist,done,practice=false){
  ${spec?row('Nameplate · 6 lb 8 oz','Line +'+extra+' oz'):''}
  ${practice&&!stage&&!step?'<label>Training unit<select id="fixture"><option value="8">Split A · +8 oz line correction</option><option value="12" '+(extra===12?'selected':'')+'>Split B · +12 oz line correction</option></select></label>':''}
  ${charge?'<label>Total charge in ounces<input id="weight" type="number" inputmode="decimal" min="0" required></label>':''}
+ ${pro?'<div id="pumpTrace"></div>':''}
  <div id="rigError" role="status">${a?'Tap both fittings in either order.':stage===0&&step===10?'Closed transfer to the recovery cylinder. No venting.':''}</div>
  <button class="primary wide" disabled>${task}</button></form>
  <details><summary>Service log · ${r.actions.length}</summary>${r.actions.map(x=>'<p>'+x+'</p>').join('')}</details>
@@ -118,7 +125,14 @@ export function recovery(photo,s,show,persist,done,practice=false){
  if($('fixture'))$('fixture').onchange=e=>{r.extra=Number(e.target.value);refresh()}
  function refresh(){persist();recovery(photo,s,show,persist,done,practice)}
  const btn=$('advanceRig').querySelector('button'),msg=$('rigError')
- btn.disabled=!!a
+ btn.dataset.until=until
+ btn.dataset.pair=a?'1':''
+ btn.disabled=!!a||Date.now()<until
+ function waiting(){
+   if(Date.now()>=until)return false
+   msg.textContent='Wait for the timed measurement to finish.'
+   return true
+ }
  $('spaceRig').onclick=()=>{r.three=true;refresh()}
  $('photoRig').onclick=()=>{r.three=false;refresh()}
  if(r.three){
@@ -134,6 +148,7 @@ export function recovery(photo,s,show,persist,done,practice=false){
  }else leavePad()
  let first=null
  for(const el of document.querySelectorAll('[data-port]'))el.onclick=()=>{
+   if(waiting())return
    const k=el.dataset.port
    if(!a){msg.textContent='Complete the equipment step below first.';return}
    if(![a,c].includes(k)){
@@ -151,7 +166,7 @@ export function recovery(photo,s,show,persist,done,practice=false){
  }
  $('advanceRig').onsubmit=e=>{
    e.preventDefault()
-   if(btn.disabled)return
+   if(btn.disabled||waiting())return
    if(charge&&$('weight').valueAsNumber!==mass){
      msg.textContent='Transfer blocked. Multiply pounds by 16, add remaining ounces and line correction.'
      return
@@ -160,8 +175,9 @@ export function recovery(photo,s,show,persist,done,practice=false){
      if(task.startsWith('Remove'))r.lines=r.lines.filter(pair=>!pair.includes(a))
      else r.lines.push([a,c])
    }
-   r.actions.push(task+(a?' · '+endpoint(a)+' ↔ '+endpoint(c):charge?' · '+mass+' oz':stage===0&&step===10?' · 68 oz':stage===2&&step===4?' · 410 microns':''))
+   r.actions.push(task+(a?' · '+endpoint(a)+' ↔ '+endpoint(c):charge?' · '+mass+' oz':stage===0&&step===10?' · '+recovered+' oz':stage===2&&step===4?' · 410 microns':''))
    if(++r.step===steps.length){r.step=0;r.stage++;delete r.layout}
+   if(pro)r.since=Date.now()
    if(r.stage===stations.length){done();return}
    refresh()
  }

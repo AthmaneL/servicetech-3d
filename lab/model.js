@@ -1,7 +1,7 @@
 import * as T from './vendor/three.js'
 import {OrbitControls} from './vendor/OrbitControls.js'
 
-export function build(root,location,inspect){
+export function build(root,location,inspect,decorate){
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true})
   const canvas=renderer.domElement, scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.05,100)
   const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')
@@ -208,6 +208,7 @@ export function build(root,location,inspect){
     renderer.setSize(root.clientWidth,root.clientHeight)
     camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix()
   }
+  const room=decorate?.({T,scene,renderer,camera,controls,indoor,box,cylinder,pipe,ring,plate,parts,invalidate,software})
   reset();resize()
   const observer=new ResizeObserver(resize);observer.observe(root)
   function draw(now){
@@ -236,17 +237,18 @@ export function build(root,location,inspect){
     ray.setFromCamera(new T.Vector2((e.clientX-bounds.x)*2/bounds.width-1,1-(e.clientY-bounds.y)*2/bounds.height),camera)
     let hit=ray.intersectObjects(parts.filter(g=>g.visible),true)[0]?.object
     while(hit?.parent&&hit.parent!==scene)hit=hit.parent
-    if(hit===plate){plate.visible=false;invalidate()}
+    if(hit===plate){if(room)inspect('cover');else plate.visible=false;invalidate()}
     if(hit?.userData.key)inspect(hit.userData.key)
   }
   return {
-    update(p,force){invalidate();forceMotion=force;inducing=indoor&&p.heating;active=indoor?p.blower:p.running;if(burner)burner.visible=p.burning},
+    room,
+    update(p,force){room?.update(p);invalidate();forceMotion=force;inducing=indoor&&p.heating;active=indoor?p.blower:p.running;if(burner)burner.visible=p.burning},
     scale(k){camera.position.sub(controls.target).divideScalar(k).add(controls.target);controls.update()},
     cover(){invalidate();plate.visible=!plate.visible},
     explode(){exploded=!exploded;goal=+exploded;if(exploded)plate.visible=false},
     reset(){invalidate();goal=t=0;exploded=plate.visible=false;for(const g of parts)g.position.set(0,0,0);reset()},
     destroy(){
-      observer.disconnect();cancelAnimationFrame(frameId);controls.dispose()
+      room?.dispose();observer.disconnect();cancelAnimationFrame(frameId);controls.dispose()
       scene.traverse(obj=>obj.geometry?.dispose())
       for(const mat of materials.values())mat.dispose()
       renderer.dispose();renderer.forceContextLoss();canvas.remove()

@@ -33,8 +33,8 @@ export function route(key){
  const mode=Object.keys(pairs).find(m=>pairs[m][key])
  return mode?{mode,points:mode==='A'?[]:pairs[mode][key].split(' ')}:{tool:checks[key][3]}
 }
-export function wiring(s){
- const p=plant(s),{page,key}=mapState
+export function wiring(s,p=plant(s)){
+ const {page,key}=mapState
  const [location,target,tip]=checks[key],{mode}=route(key)
  const pin=(x,y,k,label)=>`<button class="mapPin ${key===k?'picked':''}" data-act="point:${k}" style="left:${x/3.2}%;top:${y/2.5}%" aria-pressed="${key===k}">${label}</button>`
  const sw=(x,y,on)=>`<path d="M${x} ${y} l32 ${on?0:-19}"/><circle cx="${x}" cy="${y}" r="3"/><circle cx="${x+32}" cy="${y}" r="3"/>`

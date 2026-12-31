@@ -1,9 +1,9 @@
 import {plant} from './plant.js'
 const contact={L1:[33,19],L2:[68,19],T1:[33,79],T2:[68,79],A1:[18,50],A2:[82,50]}
 const board={X1:[17,19],R:[12,70],G:[31,70],Y:[50,70],W:[69,70],C:[88,70]}
-export function testFace(type,s){
+export function testFace(type,s,p=plant(s)){
   const cap=type==='cap'
-  const relay=type==='contact',pins=cap?{C:[50,33],FAN:[31,62],HERM:[66,64]}:relay?contact:board,p=plant(s)
+  const relay=type==='contact',pins=cap?{C:[50,33],FAN:[31,62],HERM:[66,64]}:relay?contact:board
 
   const panel=cap?'<img src="lab/cap.webp" alt="Dual capacitor, common at top, fan left, compressor right">':relay?'<img src="lab/relay.webp" alt="Two-pole contactor simulation">':`<svg viewBox="0 0 300 300">
     <rect width="300" height="300" fill="#13463b"/>

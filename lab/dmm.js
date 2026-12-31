@@ -19,8 +19,8 @@ const advice={
 export function freshMeter(type='contact',ready=false){
  return {type,mode:ready?type==='cap'?'µF':'VAC':'OFF',plug:[ready,ready],tips:[],active:0,selected:null}
 }
-function fixture(type,s){
- if(!['igniter','blower'].includes(type))return testFace(type,s)
+function fixture(type,s,p){
+ if(!['igniter','blower'].includes(type))return testFace(type,s,p)
  const igniter=type==='igniter'
  return {pins:igniter?{H1:[25,79],H2:[75,79]}:{B1:[30,36],B2:[70,36]},panel:`<svg viewBox="0 0 300 300">
  <defs><linearGradient id="tin"><stop stop-color="#545962"/><stop offset=".32" stop-color="#f5fafc"/><stop offset=".68" stop-color="#afb8c7"/><stop offset="1" stop-color="#424952"/></linearGradient></defs>
@@ -44,12 +44,12 @@ function rack(){
  return `<div class="rack"><div class="probeBar">${leads.map((t,i)=>`<button data-tip="${i}" style="--lead:${color(i)}"><i></i><span>${t}</span></button>`).join('')}</div>
  <div class="plugBar">${leads.map((t,i)=>`<button data-plug="${i}" style="--lead:${color(i)}" aria-label="${t} plug"><i></i>${t}</button>`).join('')}</div></div>`
 }
-export function manualMeter(s,m,show,blocked){
- const p=plant(s),cap=m.type==='cap',locked=cap&&s.power
- const {panel,pins}=fixture(m.type,s)
+export function manualMeter(s,m,show,blocked,live){
+ const p=live?.sample||plant(s),cap=m.type==='cap',locked=cap&&s.power
+ const {panel,pins}=fixture(m.type,s,p)
  const clamp=m.mode==='A'
  show('manual','Digital multimeter',`<div class="hands">
- <div class="dmmTools"><select id="device" aria-label="Test location" ${clamp?'disabled':''}>${Object.entries(choices).map(([k,t])=>`<option value="${k}" ${k===m.type?'selected':''}>${t}</option>`).join('')}</select>${b('quickMeter','Quick pairs','','secondary')}</div>
+ <div class="dmmTools"><select id="device" aria-label="Test location" ${clamp?'disabled':''}>${Object.entries(choices).map(([k,t])=>`<option value="${k}" ${k===m.type?'selected':''}>${t}</option>`).join('')}</select>${b('quickMeter',live?'Locations':'Quick pairs','','secondary')}</div>
  <div class="measure">
  <div class="workpiece">${clamp?clampBench(p,b,record,m.indoor).replace(/<div class="seg">.*?<\/div>/,''):`<div class="testFace">${panel}${Object.entries(pins).map(([name,[x,y]])=>`<button data-terminal="${name}" ${locked?'disabled':''} style="left:${x}%;top:${y}%">${name}</button>`).join('')}</div>`}</div>
  <div class="meterDeck">${dial()}${rack()}</div>
@@ -64,7 +64,7 @@ export function manualMeter(s,m,show,blocked){
  $('modal').classList.add('meterDialog')
  const root=document.querySelector('.measure'),find=q=>root.querySelector(q),dialKnob=$('rotary')
  const hint=$('meterHint'),log=$('benchLog'),screen=find('.benchRead')
- const again=()=>manualMeter(s,m,show,blocked)
+ const again=()=>manualMeter(s,m,show,blocked,live)
  const jack=i=>find('[data-jack="'+i+'"]'),tip=i=>find('[data-tip="'+i+'"]'),plug=i=>find('[data-plug="'+i+'"]')
  const pin=name=>find('[data-terminal="'+name+'"]')
  const point=(el,ratio=.5)=>{
@@ -115,7 +115,8 @@ export function manualMeter(s,m,show,blocked){
    const value=reading?p.values[key]:null
    screen.textContent=clamp?($('amps').textContent+' A~'):locked?'LOCK · Live':m.mode==='OFF'?'OFF':!ready?'LEADS':unsafe?'LOCK':(reading?typeof value==='number'?value.toFixed(1):value:contact?'N/A':'—')+' '+m.mode
    hint.textContent=message||(clamp?'Clamp one wire to measure AC current.':locked||unsafe?'Isolate and discharge before testing resistance or capacitance.':!ready?'Drag black to COM and red to V Ω µF, or tap a plug and its jack.':m.mode==='OFF'?'Turn the dial or tap a range. A~ opens the current clamp.':reading?names[key]:contact?'No reading for this pair and range. Check the dial and test points.':'Drag each probe onto a terminal, or tap a probe and a terminal.')
-   log.innerHTML=locked?b('capSafety','Isolate & discharge','lock','primary wide'):unsafe?b('power','Isolate system','lock','primary wide'):reading?record(key):''
+   const markup=locked?b('capSafety','Isolate & discharge','lock','primary wide'):unsafe?b('power','Isolate system','lock','primary wide'):reading?record(key):''
+   if(log.dataset.markup!==markup){log.dataset.markup=markup;log.innerHTML=markup}
    const violation=unsafe&&contact&&ready?pair.join():null
    if(violation&&violation!==lastBlock)blocked()
    lastBlock=violation
@@ -210,4 +211,11 @@ export function manualMeter(s,m,show,blocked){
  paint()
  const observer=new ResizeObserver(()=>{if(root.isConnected)cords();else observer.disconnect()})
  observer.observe(root)
+ if(live)live.refresh=()=>{
+   if(!root.isConnected)return
+   if(clamp){
+     const key=$('capture').querySelector('button')?.dataset.act.split(':')[1]
+     if(key)$('amps').textContent=p.values[key].toFixed(2)
+   }else paint()
+ }
 }

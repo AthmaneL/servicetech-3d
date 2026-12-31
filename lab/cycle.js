@@ -22,7 +22,7 @@ export function cycle(p,key){
     ${pipe('M293 84H323Q332 84 332 93V248Q332 257 323 257H270','#ffa832')}
     ${pipe('M232 257H189V228H156','#37dcd5')}
     ${pipe('M62 274H30Q21 274 21 265V99Q21 93 30 93H54','#3e97ef')}
-    ${coil(199,26,true,p.running)}${coil(62,216,false,p.blower)}
+    ${coil(199,26,true,p.fan??p.running)}${coil(62,216,false,p.blower)}
     <g transform="translate(44 53)"><rect x="0" y="63" width="64" height="7" rx="2" fill="#798894"/>
     <rect x="6" y="0" width="52" height="66" rx="17" fill="url(#shell)" stroke="#73828c"/>
     <ellipse cx="32" cy="10" rx="22" ry="8" fill="#445463"/>
