@@ -1,6 +1,6 @@
 import {station,bindStation,leaveStation,gauges} from './academy.js'
-import {library,publishedAlarmNotes} from './core/docs.js'
-import {equipment,serviceCalls,faults,getEquipment,getCall} from './core/catalog.js'
+import {library} from './core/docs.js'
+import {equipment as catalog,serviceCalls as cases,faults,getEquipment,getCall} from './core/catalog.js'
 import * as engine from './core/engine.js'
 import * as pt from './core/refrigerant.js'
 import * as calc from './core/calc.js'
@@ -15,8 +15,17 @@ const submit=label=>`<button class="primary wide">${label}</button>`
 const home=()=>b('studio:home','Academy','arrow-left','link')
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('academy-'+k))||f}catch{return f}}
 const store=(k,x)=>{try{localStorage.setItem('academy-'+k,JSON.stringify(x))}catch{}}
-const reports=read('reports',{})
-let run=read('run',null),record=read('passes',{}),desk=read('desk',null)
+// Keep dormant equipment in the engine so historical work remains readable.
+const equipment=catalog.filter(eq=>eq.kind!=='cascade')
+const serviceCalls=cases.filter(c=>equipment.some(eq=>eq.id===c.equipmentId))
+const available=id=>serviceCalls.some(c=>c.id===id)
+const allReports=read('reports',{})
+const reports=Object.fromEntries(Object.entries(allReports).filter(([id])=>available(id)))
+const record=read('passes',{})
+// Never overwrite a paused job or worksheet when starting residential work.
+const jobKey=read('run',null)?.s?.kind==='cascade'?'residential-run':'run'
+const deskKey=read('desk',null)?.session?.equipmentClass==='chamber'?'residential-desk':'desk'
+let run=read(jobKey,null),desk=read(deskKey,null)
 const labels={calls:'Practice cases',parts:'Parts explorer',pt:'Pressure & temperature',calc:'Calculators',desk:'Field notebook',docs:'Reference library'}
 export function studio(tab,show,photo){
   leaveStation(true)
@@ -32,7 +41,7 @@ export function studio(tab,show,photo){
     const active=run&&!run.done
     const next=active?getCall(run.s.callId):serviceCalls.find(c=>!Object.hasOwn(record,c.id))||serviceCalls[0]
     return show('studio','Academy',`
-    <small>Guided practice · ${Object.keys(record).length} of ${serviceCalls.length} verified</small>
+    <small>Guided practice · ${Object.keys(record).filter(available).length} of ${serviceCalls.length} verified</small>
     <h3>${esc(next.title)}</h3><p>Take two readings, diagnose the fault, then verify your repair. Your residential call stays open separately.</p>
     ${b('studio:'+(active?'run':next.id),active?'Continue case':'Start case','play','primary wide')}
     ${b('studio:calls','Browse all cases','clipboard-list','secondary wide')}
@@ -41,7 +50,7 @@ export function studio(tab,show,photo){
     ${b('practice','<div><b>Recovery &amp; charging</b><span>Fit hoses, purge, evacuate and weigh in a charge</span></div>','gauge','call study wide')}
     ${b('studio:SC-000206','<div><b>Furnace ignition</b><span>Watch the burners and measure flame signal</span></div>','flame','call study wide')}
     <h3>Reference &amp; tools</h3>
-    <div class="grid">${[['parts','box','Terminals and faults'],['pt','gauge','Saturation, SH and SC'],['calc','zap','Power, capacitance and air'],['desk','notebook-pen','Record field checks'],['docs','book-open','Chamber references and alarm codes']].map(([id,ic,t])=>b('studio:'+id,'<div><b>'+labels[id]+'</b><span>'+t+'</span></div>',ic,'call study')).join('')}</div>`,true)
+    <div class="grid">${[['parts','box','Terminals and faults'],['pt','gauge','Saturation, SH and SC'],['calc','zap','Power, capacitance and air'],['desk','notebook-pen','Record field checks'],['docs','book-open','Refrigerant data sources']].map(([id,ic,t])=>b('studio:'+id,'<div><b>'+labels[id]+'</b><span>'+t+'</span></div>',ic,'call study')).join('')}</div>`,true)
   }
   if(tab==='reports'){
     open('Saved case reports','<p>Latest verified attempt per case on this device.</p>'+Object.values(reports).sort((a,b)=>b.time-a.time).map(r=>'<details><summary>'+esc(r.id)+' · '+r.score.total+'/100 · '+esc(getCall(r.id).title)+'</summary>'+row('Completed',new Date(r.time).toLocaleDateString())+row('Diagnosis',esc(r.diagnosis))+r.readings.map(x=>row(esc(x.name),esc(x.value))).join('')+r.actions.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>').join('')+'<button class="secondary wide" id="saveCases">Download reports</button>')
@@ -53,7 +62,7 @@ export function studio(tab,show,photo){
     return
   }
   if(tab==='docs'){
-    open(labels.docs,'<p>References supplied with the training bundle. Confirm the model and revision before using any document. The simulated chamber is generic.</p><details><summary>Chamber alarm index · SCP220 / P300</summary>'+publishedAlarmNotes.map(x=>row(esc(x.code),esc(x.text))).join('')+'</details>'+library.map(d=>'<details><summary>'+esc(d.title)+'</summary><p>'+esc(d.notes)+'</p>'+d.facts.map(x=>'<small>'+esc(x.status)+' · '+esc(x.page)+'</small><p>'+esc(x.claim)+' — '+esc(x.value)+'</p>').join('')+'<a class="secondary wide" rel="noopener noreferrer" target="_blank" href="'+esc(d.url)+'">'+esc(d.publisher)+' ↗</a></details>').join(''))
+    open(labels.docs,'<p>Use the pressure and temperature tables to calculate saturation. Check the equipment documentation for charging targets.</p>'+b('studio:pt','Open P–T calculator','gauge','secondary wide')+library.filter(d=>d.id==='coolprop-pt').map(d=>'<details><summary>'+esc(d.title)+'</summary><p>'+esc(d.notes)+'</p>'+d.facts.map(x=>'<small>'+esc(x.status)+' · '+esc(x.page)+'</small><p>'+esc(x.claim)+' — '+esc(x.value)+'</p>').join('')+'<a class="secondary wide" rel="noopener noreferrer" target="_blank" href="'+esc(d.url)+'">'+esc(d.publisher)+' ↗</a></details>').join(''))
     return
   }
   if(tab==='calls'){
@@ -61,6 +70,7 @@ export function studio(tab,show,photo){
     return
   }
   if(tab.startsWith('SC-')){
+    if(!available(tab))return studio('calls',show,photo)
     if(run&&!run.done&&run.s.callId!==tab&&!confirm('Replace the active academy case?'))return
     if(!run||run.s.callId!==tab||run.done){
       const s=engine.createSession({callId:tab})
@@ -138,7 +148,7 @@ export function disconnect(s){
 function exercise(open,photo){
  const eq=getEquipment(run.s.equipmentId),c=getCall(run.s.callId),f=run.s.kind==='furnace',cascade=run.s.kind==='cascade'
  const repairs=faults.filter(x=>x.equipmentId===eq.id)
- const save=()=>store('run',run)
+ const save=()=>store(jobKey,run)
  const again=(message,anchor='academyMessage')=>{
    run.message=message;exercise(open,photo)
    $(anchor)?.scrollIntoView({block:'nearest'})
@@ -281,7 +291,7 @@ function exercise(open,photo){
      run.done=true;run.s.verified=true
      record[c.id]=run.s.timeSec;store('passes',record)
      reports[c.id]={id:c.id,time:Date.now(),score:engine.scoreSession(run.s),diagnosis:run.s.rootCause,readings:run.log,actions:run.s.actions}
-     store('reports',reports)
+     allReports[c.id]=reports[c.id];store('reports',allReports)
    }
    again(on?check.detail+(!check.ok&&!engine.activeFaults(run.s).length?(cascade?' Advance another five minutes and check again.':f?' Advance to the blower run stage.':' Advance time and check again.'):''):'Restore the station before verification.')
  }
@@ -296,10 +306,10 @@ function fieldInput(f){
  return '<label>'+esc(f.label)+' '+esc(f.unit)+'<input required '+(f.unit?'type="number" step="any"':'pattern=".*\\S.*"')+' maxlength="80" id="'+esc(id)+'"></label>'
 }
 function notebook(open){
- const save=()=>{store('desk',desk);notebook(open)}
+ const save=()=>{store(deskKey,desk);notebook(open)}
  if(!desk){
    open('Field notebook',`<p>Practice with measurements you already have. This worksheet uses generic training assumptions. Follow equipment-specific service documentation for real work. Avoid personal information.</p>
-   <form id="intake">${select('kind','Equipment',['Split AC','Gas furnace','Heat pump','Cascade chamber','Compressor'].map(x=>option(x)).join(''))}<label>Complaint<textarea required maxlength="350" id="complaint"></textarea></label><details><summary>Equipment details · optional</summary><div class="grid"><label>Model<input id="unitModel" maxlength="80"></label><label>Serial<input id="unitSerial" maxlength="80"></label><label>Refrigerant<input id="unitFluid" maxlength="40"></label><label>Alarm code<input id="unitAlarm" maxlength="40"></label></div></details>${submit('Start worksheet')}</form>`)
+   <form id="intake">${select('kind','Equipment',['Split AC','Gas furnace','Heat pump','Compressor'].map(x=>option(x)).join(''))}<label>Complaint<textarea required maxlength="350" id="complaint"></textarea></label><details><summary>Equipment details · optional</summary><div class="grid"><label>Model<input id="unitModel" maxlength="80"></label><label>Serial<input id="unitSerial" maxlength="80"></label><label>Refrigerant<input id="unitFluid" maxlength="40"></label><label>Alarm code<input id="unitAlarm" maxlength="40"></label></div></details>${submit('Start worksheet')}</form>`)
    $('intake').onsubmit=e=>{
      e.preventDefault()
      const intake={category:$('kind').value,model:$('unitModel').value,serial:$('unitSerial').value,freeText:'',complaint:$('complaint').value,refrigerant:$('unitFluid').value,alarm:$('unitAlarm').value}

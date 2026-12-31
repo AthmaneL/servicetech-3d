@@ -6,7 +6,7 @@ See [residential training notes](docs/RESIDENTIAL.md) for the model, coach, scor
 
 ## Training center
 
-Choose **Academy** for 19 additional instrument-based cases, a searchable 40-component explorer, nine refrigerant P–T tables, seven calculators and a manual worksheet. The academy and the residential work order keep separate progress. See [training center notes](docs/TRAINING.md).
+Choose **Academy** for 16 additional instrument-based cases, a searchable 33-component explorer, nine refrigerant P–T tables, seven calculators and a manual worksheet. The academy and the residential work order keep separate progress. See [training center notes](docs/TRAINING.md).
 
 ## Control circuit and electrical bay
 
