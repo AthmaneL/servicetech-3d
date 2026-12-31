@@ -55,6 +55,7 @@ export function studio(tab,show,photo){
     ${b('studio:calls','Browse all cases','clipboard-list','secondary wide')}
     ${Object.keys(reports).length?b('studio:reports','Saved case reports','notebook-pen','link'):''}
     <h3>Hands-on practice</h3>
+    ${b('demoSeq','<div><b>Sequence of operation</b><span>Watch startup, safety checks and shutdown</span></div>','play','call study wide')}
     ${b('practice','<div><b>Recovery &amp; charging</b><span>Fit hoses, purge, evacuate and weigh in a charge</span></div>','gauge','call study wide')}
     ${b('studio:SC-000206','<div><b>Furnace ignition</b><span>Watch the burners and measure flame signal</span></div>','flame','call study wide')}
     <h3>Reference &amp; tools</h3>

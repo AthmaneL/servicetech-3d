@@ -408,3 +408,54 @@ dialog.large:has(.academyBay){width:min(1000px,95vw)}
 .callExtras button{flex:1 auto;min-height:42px;font-size:12px;padding:6px;gap:5px}
 .callExtras svg{width:16px}
 @media(max-width:480px){.equipmentTabs button{font-size:12px}.equipmentTabs button:first-child{min-width:36px}}
+
+/* Sequence of operation */
+.cutaway{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 40%,#182636,#080e16 87%);border-radius:12px;border:1px solid #374452}
+.cutaway .wheel-turn{animation:turnRotor 1.15s linear infinite}
+.cutaway .travelling{stroke-dasharray:3 13;animation:travel .53s linear infinite}
+.cutaway .air-stream{stroke-dasharray:12 21;opacity:.85;animation:moveAir .6s linear infinite}
+.cutaway .blueFire{animation:burnGas .16s ease-in-out infinite alternate;filter:drop-shadow(0 0 5px #007fff)}
+.cutaway .heaterGlow{filter:drop-shadow(0 0 4px orange)}
+.cutaway .piston{animation:pumpGas .24s ease-in-out infinite alternate}
+@keyframes turnRotor{to{transform:rotate(360deg)}}
+@keyframes burnGas{to{transform:scaleY(.8) skew(4deg)}}
+@keyframes moveAir{to{stroke-dashoffset:-33}}
+@keyframes travel{to{stroke-dashoffset:-16}}
+@keyframes pumpGas{to{transform:translateY(13px)}}
+#liveCut[hidden],#machine[hidden],#circuit[hidden]{display:none}
+dialog.large.seqDialog{width:min(915px,97vw);max-height:96dvh}
+.seqDialog .body{padding:13px}
+.seqControls,.transport,#events{display:flex;gap:7px;align-items:center}
+.seqControls select{margin:0;min-width:0;flex:1;width:auto;padding:8px;font-size:14px}
+.seqControls button,.transport button:not(.primary),#events button{background:#252e39;min-height:42px;padding:8px 12px}
+#seqAudio[aria-pressed=true],#seqTime{color:var(--hot)}
+.seqRead{min-height:106px;padding:10px 0 0}
+.seqRead h3{margin:4px 0;font-size:20px}
+#seqCaption{font-size:14px;color:#c1cddd;line-height:1.4}
+#cutStage{max-width:min(100%,49dvh);margin:10px auto 0}
+#seek{accent-color:var(--hot);height:28px;width:100%;padding:0;margin:0;background:transparent;border:none;cursor:pointer}
+.transport button{flex:1;font-size:16px}
+.transport .primary{flex:2}
+.transport #previousEvent,.transport #nextEvent{font-size:25px;padding:0}
+#events{overflow-x:auto;position:relative;margin-top:10px;scrollbar-width:thin}
+#events button{white-space:nowrap;flex:none;font-size:12px}
+#events [aria-current=step]{box-shadow:inset 0 0 0 1px var(--hot);background:#38271d;color:#ffac7d}
+.seqPanel p{font-size:11px;margin:10px 0 0;text-align:center}
+@media(min-width:740px){
+ .seqLab{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:center}
+ .seqControls{grid-column:1/-1}
+ .seqPanel{min-width:0}
+ #cutStage{width:100%;max-width:min(100%,65dvh);margin:0 auto}
+ #events{flex-wrap:wrap;max-height:180px}
+ #events button{min-height:35px}
+}
+@media(max-width:520px){
+ #runLab{left:6px;gap:4px}
+ #runLab button{font-size:11px;padding:8px 6px;gap:3px}
+ #runLab button svg{width:15px}
+ .seqDialog .modal-head{padding:8px 10px 8px 15px}
+ .seqDialog .body{padding:10px}
+ .seqControls select{font-size:13px;padding:7px 4px}
+ .seqRead{min-height:96px}
+ #seqCaption{font-size:13px}
+}

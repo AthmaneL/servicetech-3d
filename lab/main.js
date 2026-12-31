@@ -1,3 +1,4 @@
+import {playback,stopPlayback} from './playback.js'
 import {leaveStation} from './academy.js'
 import {directory,bindDirectory} from './residential.js'
 import {studio,guidedCases} from './studio.js'
@@ -59,7 +60,7 @@ function meterReset(){m.points=[];m.active=0}
 function status(){
   if(!$('runLab'))$('stage').insertAdjacentHTML('beforeend','<div id="runLab"></div>')
   $('runLab').style.display=place==='stat'?'none':'flex'
-  $('runLab').innerHTML=b('runAudio',sound?'Mute':'Start sound & motion',sound?'volume-2':'volume-x')+b('ampQuick','Amps','zap')
+  $('runLab').innerHTML=b('runAudio',sound?'Mute':'Start sound & motion',sound?'volume-2':'volume-x')+b('ampQuick','Amps','zap')+b('currentSeq','Sequence','play')
 
   const p=plant(s)
   $('status').innerHTML=`<div class="glass badge"><i class="dot ${s.power?'':'off'}"></i>${s.power?!p.board?'No R power':p.call?'System on':'Standby':'Isolated'}</div><div class="glass badge">${icon(heatCall(s.id)?'flame':'sun',17)}${s.outside}°F outside</div>`
@@ -170,13 +171,14 @@ setInterval(()=>{
 function render(){header();rail();scene();work();persist()}
 function show(type,title,content,large=false){
   if(type!=='studio'&&panel==='studio')leaveStation(true)
+  if(panel==='playback')stopPlayback()
   panel=type
   modal.className=large?'large':''
   modal.innerHTML=`<div class="modal-head"><h2 id="modalTitle">${title}</h2>${ib('close','x','Close')}</div><div class="body">${content}</div>`
   if(!modal.open)modal.showModal()
   modal.querySelector('.body').scrollTop=0
 }
-function close(){leaveStation(true);modal.close();panel='';tool='inspect';rail()}
+function close(){if(panel==='playback')stopPlayback();leaveStation(true);modal.close();panel='';tool='inspect';rail()}
 modal.oncancel=e=>{e.preventDefault();close()}
 modal.onclick=e=>{if(e.target===modal){
   const r=modal.getBoundingClientRect()
@@ -206,9 +208,15 @@ function isolation(cap=false){
     '<p>The virtual safety station disconnects and locks both feeds, proves the tester, verifies zero voltage, rechecks the tester, discharges stored energy and isolates components for testing.</p><p>Simulation only. Never rely on a panel indicator for real equipment.</p>'+b(cap?'capOff':'toggle','Run isolation sequence','lock','wide primary'):
     '<p>Both feeds locked out. Absence of voltage verified and stored energy released. Restore returns test leads, guards and service panels to operating position.</p>'+b('toggle','Restore power','lock-open','wide primary'))
 }
-function sequence(){
+function sequence(demo=false){
   const p=plant(s)
-  show('sequence','Ignition sequence',p.heating?'<p>Accelerated replay · last heating demand</p>'+p.sequence.map((x,i)=>`<div class="step" style="animation-delay:${i*.23}s">${icon('chevron-right')}${x}</div>`).join('')+record('sequence'):'<p>No heating demand. Check season, power and setpoint.</p>')
+  if(!demo&&(!s.power||!p.call&&p.board)){
+    show('sequence','Sequence of operation','<p>No active demand. Check the power, thermostat mode and setpoint.</p>'+b('demoSeq','Watch a training cycle','play','secondary wide'))
+    return
+  }
+  machinery(false,place,p)
+  const current=demo?null:{type:heatCall(s.id)?'furnace':'split',fault:p.fault==='drop'&&p.closed?'normal':p.fault}
+  playback(show,{current,sound,record:!demo&&p.heating?record('sequence'):''})
 }
 function calls(){
   const assessing=s.exam&&!closed()
@@ -480,7 +488,8 @@ function action(cmd){
     case 'lead':m.active=Number(v);instrument('meter');break
     case 'pin':probe(v);break
     case 'hose':connections=connections.includes(v)?connections.filter(x=>x!==v):[...connections,v];instrument('gauges');break
-    case 'sequence':sequence();break
+    case 'currentSeq':case 'sequence':sequence();break
+    case 'demoSeq':sequence(true);break
     case 'save':save(v);break
     case 'notes':notes();break
     case 'memo':s.memo=$('memo').value.trim();persist();work();close();break
@@ -504,7 +513,7 @@ document.addEventListener('click',e=>{
   if(!cmd)return
   if(s.exam&&!closed()&&!timeLeft(s)){finish(false);return}
   action(cmd);tick()
-  if(sound&&panel!=='studio')machinery(true,place,plant(s))
+  if(sound&&panel!=='studio'&&panel!=='playback')machinery(true,place,plant(s))
 })
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!modal.open){if(peek)hidePeek();else if(full)action('full')}
@@ -529,10 +538,12 @@ $('scene').addEventListener('wheel',e=>{
   e.preventDefault();scale(e.deltaY>0?.91:1.1)
 },{passive:false})
 render()
+if(location.hash==='#sequence')sequence(true)
 if(location.hash==='#residential')calls()
 if(location.hash==='#academy')action('studio:home')
 document.addEventListener('visibilitychange',()=>{
-  if(sound&&panel!=='studio')machinery(!document.hidden,place,plant(s))
+  if(panel==='playback'&&document.hidden)stopPlayback()
+  if(sound&&panel!=='studio'&&panel!=='playback')machinery(!document.hidden,place,plant(s))
 })
 if(!mobile&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})

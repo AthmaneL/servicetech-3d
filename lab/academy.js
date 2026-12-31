@@ -1,3 +1,4 @@
+import {cutaway} from './cutaway.js'
 import * as engine from './core/engine.js'
 import * as audio from './core/audio.js'
 import {ladderFor} from './core/ladder.js'
@@ -48,9 +49,9 @@ function ladder(s){
 }
 export function station(s,photo){
  const furnace=s.kind==='furnace',cascade=s.kind==='cascade'
- return `<div class="equipmentView"><div class="seg"><button id="visual">Equipment</button><button id="ladderBtn">Live schematic</button></div>
+ return `<div class="equipmentView"><div class="seg"><button id="cutBtn">Cutaway</button><button id="visual">Close-up</button><button id="ladderBtn">Schematic</button></div>
  <div id="machine"><img alt="Simulated equipment" src="${furnace?'lab/burners.webp':cascade?'lab/chamber.webp':photo}"><div id="flames"></div><div id="indicators"></div></div>
- <div id="circuit" hidden></div>
+ <div id="liveCut"></div><div id="circuit" hidden></div>
  <div id="sequence"></div>
  <div class="seg"><button id="playSeq"></button><button id="nextSeq">${furnace?'Next event':'+30 s'}</button><button id="fast">+5 min</button><button id="soundSeq"></button></div></div>`
 }
@@ -70,6 +71,13 @@ export function bindStation(run,save,refresh){
        animate($('machine'),{running:v.fan},false)
      }
      $('circuit').innerHTML=ladder(s)
+     const power=s.disconnectClosed&&(!f||Math.abs(engine.measureVoltage(s,'R','C','vac').value)>18)
+     const call=power&&(f?s.mode==='heat'&&s.indoorF<s.setpoint-.4:s.mode!=='off')
+     const pump=s.kind==='heatpump'
+     $('liveCut').innerHTML=cutaway({...v,power,call,signal:f?engine.measureMicroamps(s,'FS','FS-GND').value:0,type:f?'furnace':pump?'pump':'split',
+       warm:['shutdown','fan-delay'].includes(s.furnaceStage),blocked:v.failedAt||s.furnaceStage==='lockout',
+       defrost:s.defrost,reverse:pump&&engine.hpState(s).oVolts>18,locked:v.compressorLocked,
+       closed:!!(v.compressor||v.compressorLocked),blower:pump?call:v.blower})
      const lights=f?[['Inducer',v.inducer],['Igniter',v.igniter],['Valve',v.gas],['Flame',v.flame],['Blower',v.blower]]:cascade?[['High stage',v.compressor],['Low stage',v.fan]]:[['Compressor',v.compressor],['Fan',v.fan],['Locked',v.compressorLocked]]
      $('indicators').innerHTML=lights.map(([t,on])=>`<span class="${on?'lit':''}">${t}</span>`).join('')
      audio.setMuted(!enabled||document.hidden);audio.syncEquipmentSound(v)
@@ -78,12 +86,16 @@ export function bindStation(run,save,refresh){
    refresh()
  }
  function stop(){clearInterval(clock);playing=false;save()}
- $('visual').onclick=$('ladderBtn').onclick=e=>{
-   run.ladder=e.currentTarget.id==='ladderBtn'
-   $('machine').hidden=run.ladder;$('circuit').hidden=!run.ladder
-   for(const id of ['ladderBtn','visual'])$(id).classList.toggle('active',id===e.currentTarget.id)
+ const views={cutBtn:'liveCut',visual:'machine',ladderBtn:'circuit'}
+ const selectView=key=>{
+   run.view=key
+   for(const [id,target] of Object.entries(views)){
+     $(target).hidden=id!==key
+     $(id).classList.toggle('active',id===key)
+   }
  }
- $(run.ladder?'ladderBtn':'visual').click()
+ for(const id of Object.keys(views))$(id).onclick=()=>selectView(id)
+ selectView(run.view||'cutBtn')
  $('soundSeq').onclick=()=>{
    try{audio.unlockAudio();enabled=!enabled;prev='';paint()}catch{$('academyMessage').textContent='Sound unavailable in this browser.'}
  }

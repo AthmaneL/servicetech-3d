@@ -31,3 +31,11 @@ Each case needs two distinct diagnostic readings. The isolation proof does not c
 The supplied e96191f source bundle contained text only. The static app adapts the updated catalog, simulator, sound synthesis, ladder, manifold, library and regression tests. New generated burner and cascade machinery images and existing project images replace missing assets. The views are illustrations. The diagrams show logic and operating states, not installation schematics. Reference metadata and model-specific claims in the supplied library have not been independently verified. No server identity, database or cross-device sync is used.
 
 Regenerate mobile.html with `node portable.cjs` using esbuild 0.25.12. Test with `npm test` and `npm run test:e2e` with the site served on port 4173. The browser suite includes the 16 active Academy repair paths.
+
+## Visual sequence of operation
+
+Open `mobile.html#sequence` or choose Academy → Sequence of operation. A gas furnace starts automatically. Select the operating condition to replay a failed draft check, failed igniter, poor flame signal or high-limit event. Select Split AC or Heat pump for outdoor and indoor operation. The speaker enables synthesized equipment sound. Pause holds the current operating state. The running motors keep turning until the corresponding command ends. Step buttons, the slider and the event names move between transitions.
+
+The standalone furnace timeline samples the Academy control model in one-second increments with an abbreviated heating demand. The high-limit illustration interrupts heat and leaves the blower on. The cooling and defrost replays use representative stages and timings. The cutaway is a functional illustration of activity, not a wiring layout, pressure chart or charging guide. Flame current and timing are fixture values. The normal portrait video is a silent summary.
+
+In a residential simulator job, **Sequence** replays the active call and offers a normal comparison. Only the current heating replay offers a sequence log entry. In an Academy job, **Cutaway** follows the same live state as the instruments. **Close-up** switches back to the photo. Use **Run** or **Next event** to advance a furnace call.
