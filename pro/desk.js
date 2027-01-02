@@ -35,8 +35,9 @@ export function lesson(s,p){
 export function order(s){
  if(s.demo)return '<div class="railTitle"><small class="accent">Healthy '+(s.heat?'furnace':'split AC')+'</small><span class="badge2">Reference</span></div><div id="lesson"></div>'+referenceTools(s)+'<div id="elapsed"></div><div id="roomRead"></div><div id="eventLog"></div>'
  const primary=complaint(s)
- return `<div class="railTitle"><small class="accent">Job #${s.number}</small><span class="badge2">${s.finished?'Closed':s.exam?'Assessment':s.level}</span></div>
+ return `<div class="railTitle"><small class="accent">Job #${s.number}</small><span class="badge2">${s.finished?'Free practice':s.exam?'Assessment':s.level}</span></div>
  <h1>${primary.title}</h1>
+ ${s.finished?'<p>Report saved. Keep testing this unit or choose a new dispatch.</p>':''}
  <div class="hrow quiet"><span>${icon('map-pin',15)} ${address(s)}</span><span id="elapsed"></span></div>
  <div class="quoteBox"><strong>${icon('user-round',17)} &nbsp;${customer(s)}</strong><p>“${primary.complaint}”</p>${b('interview','Ask the customer','message-square-text')}</div>
  ${s.finished?b('report','Service report','file-text','primary wide'):b(s.rig||s.work?'continue':'repair',s.rig||s.work?'Resume service':s.fixed.length?'Verify or continue repair':'Diagnose & repair','wrench','primary wide')}
@@ -126,13 +127,14 @@ export function repairPanel(s,p){
  ${b('fix','Start repair procedure','wrench','primary wide')}
  </details><h3>Recent evidence</h3>${recorded(s)}`
 }
-export function report(s){
+export function report(s,current=false){
  return `<small>Residential · work order #${s.number}</small><h1>${s.expired?'Time expired':'Performance verified'}</h1>
  <p>${address(s)} · ${customer(s)}</p>
  ${row('Score',score(s)+' / 100')+row('Time',duration(s.elapsed))+row('Safety blocks',s.blocks)+row('Incorrect decisions',s.errors)+row('Coach prompts',s.assists)}
  <h3>Estimate · illustrative USD</h3>${row('Diagnostic visit','$95')+s.fixed.map(k=>row(faults[k].repair,'$'+faults[k].cost)).join('')+row('Total','$'+total(s))}
  <h3>Technician notes</h3><p>${esc(s.summary||'No notes entered.')}</p>
  ${s.expired?'<p>Outstanding faults · '+s.ids.map(k=>faults[k].cause).join(', ')+'</p>':''}
+ ${current?b('close','Keep testing this system','activity','secondary wide'):''}
  ${b('download','Export report','download','primary wide')+b('dispatch','Next dispatch','arrow-right','secondary wide')}
  ${s.serviceLog?'<details><summary>Service log · '+s.serviceLog.length+' steps</summary>'+s.serviceLog.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':''}
  <h3>Measurements</h3>${recorded(s)}`

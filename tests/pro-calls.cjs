@@ -39,7 +39,9 @@ const assert=require('node:assert/strict')
      act('collect:'+test)
      if(document.querySelector('#modal [data-act="toggle"]')){act('toggle');act('collect:'+test)}
      if(document.querySelector('.measure')){
-      const points={float:['X1','R'],source:['X1','C'],demand:['Y','C'],coilV:['A1','A2'],ohm:['A1','A2'],cap:['C','FAN'],blowerCap:['B1','B2'],hsi:['H1','H2']}[test]
+      if(test==='fuseOhm')choose('[data-fixture="lifted"]')
+      if(test==='cableRC'){choose('[data-fixture="statFree"]');choose('[data-fixture="boardFree"]')}
+      const points={fuseV:['F1','F2'],fuseOhm:['F1','F2'],cableRC:['R','C'],float:['X1','F1'],source:['X1','C'],demand:['Y','C'],coilV:['A1','A2'],ohm:['A1','A2'],cap:['C','FAN'],blowerCap:['B1','B2'],hsi:['H1','H2']}[test]
       if(points){
        for(const i of [0,1])choose('[data-jack="'+i+'"]')
        for(const point of points)choose('[data-terminal="'+point+'"]')

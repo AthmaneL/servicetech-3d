@@ -31,14 +31,17 @@ Object.assign(faults,{
  sensor:{title:'Heat starts and stops',complaint:'The burners light for a second, go out and try again. Then the furnace gives up.',cause:'Contaminated flame sensor',tests:['signal','sequence'],repair:'Service flame rod and check grounding',cost:175},
  leak:{title:'Hot bedrooms',complaint:'Some rooms are hot even when cold air comes through the vents downstairs.',cause:'Leaking supply duct',tests:['delivery','air'],repair:'Seal and reinsulate supply joint',cost:275},
  over:{title:'High power bills',complaint:'Cooling costs jumped right after the last refrigerant service.',cause:'Excess refrigerant charge',tests:['air','coil','gauges','amps'],repair:'Recover and weigh in the specified charge',cost:460},
- fuse:{title:'Dead controls',complaint:'The display went black after an issue with the thermostat wiring.',cause:'Open control fuse',tests:['source','fuse'],repair:'Correct the rubbed control wire and replace fuse',cost:160},
+ fuse:{title:'Dead controls',complaint:'The display went black after an issue with the thermostat wiring.',cause:'Open control fuse',tests:['source','fuseV','fuseOhm','cableRC'],repair:'Correct the rubbed control wire and replace fuse',cost:160},
  motor:{title:'Noisy heat startup',complaint:'The furnace clicks and hums but never lights.',cause:'Seized draft inducer',tests:['inducerA','draft'],repair:'Replace draft inducer assembly',cost:620}
 })
 // Report a symptom that can actually be observed when other faults mask it.
 export const priority=['drain','fuse','motor','draft','igniter','sensor','drop','contact','fan','blower','filter','leak','coil','restriction','charge','over']
 export const pool=heat=>heat?['sensor','igniter','draft','motor','filter','drain','fuse','leak']:['charge','fan','blower','filter','coil','contact','restriction','drop','drain','over','leak','fuse']
-export const labels={...names,delivery:'Duct delivery',fuse:'Board fuse',signal:'Flame signal',leakTest:'Leak survey',proof:'Return to service'}
-export const unitOf=k=>Object.keys(pairs).find(m=>pairs[m][k])||''
+const conductors=['R','G','Y','W','C']
+const cablePairs={}
+for(const [i,a] of conductors.entries())for(const b of conductors.slice(i+1))cablePairs['cable'+a+b]='Isolated cable '+a+'–'+b
+export const labels={...names,...cablePairs,float:'Float drop X1–F1',delivery:'Duct delivery',fuse:'Board fuse',signal:'Flame signal',leakTest:'Leak survey',proof:'Return to service'}
+export const unitOf=k=>k.startsWith('cable')?'Ω':k==='feedV'?'VAC':Object.keys(pairs).find(m=>pairs[m][k])||''
 export const round=v=>Math.round(v*10)/10
 const limit=(x,a,b)=>Math.min(b,Math.max(a,x))
 const lag=(x,end,seconds)=>x+(end-x)*(1-Math.exp(-1/seconds))
@@ -150,7 +153,12 @@ export function read(s){
  const stage=!s.power?'Power isolated':!board?'Controls dark':heat?s.limit?'Limit open':v.stage.replaceAll('-',' '):!call?'Standby':s.headTrip?'High pressure trip':!closed?'Waiting for contactor':!fan?'Outdoor fan stalled':!flow?'No indoor airflow':s.ice>.1?'Frost forming':s.run<25?'Starting':'Cooling'
  const signal=v.flame?measureMicroamps(s.furnace,'FS','FS-GND').value:0
  const stable=running&&fan&&s.run>=30
+ // X1 → drain float → F1 [3 A] F2 → R. With the float open the fuse has no feed.
+ const feed=s.power&&!has('drain')?25.6:0
  const values={
+   fuseIn:feed,fuseOut:board?feed:0,fuseV:has('fuse')?feed:0,feedV:s.power&&!board?25.6:0,
+   fuseOhm:has('fuse')?'OL':.2,
+   ...Object.fromEntries(Object.keys(cablePairs).map(k=>[k,k==='cableRC'&&has('fuse')?.3:'OL'])),
    line:s.power?240:0,load:closed?240:0,coilV,source:s.power?25.6:0,control:board?25.6:0,float:s.power&&has('drain')?25.6:0,green:board&&(s.fanOn||cool)?25.6:0,demand:cool?25.6:0,heat:heat&&call?25.6:0,
    ohm:has('contact')?'OL':17,hsi:has('igniter')?'OL':54,cap:has('fan')?1.1:5,herm:44.8,blowerCap:has('blower')?2.1:10,
    amps,fanA:fan?.8:closed&&has('fan')&&!s.headTrip?1.9:0,blowerA:blower?round(4.3-.7*(1-flow/1200)):cool&&has('blower')?6.9:0,inducerA:v.inducer?1.2:has('motor')&&v.stage.startsWith('inducer')?3.1:0,
@@ -163,7 +171,7 @@ export function read(s){
    signal:(signal||0).toFixed(1)+' µA · last flame '+s.lastSignal.toFixed(1)+' µA',
    draft:(v.inducer?'−1.25':'0.00')+' in. w.c. · switch '+(v.pressureClosed?'closed':'open')+(v.stage.endsWith('-fail')&&s.lastDraft!=null?' · trial '+s.lastDraft+' in. w.c.':''),
    sequence:stage+' · '+s.furnace.ignitionTries+' failed trials',
-   fuse:has('fuse')?'Open · damaged control wire':'Continuous',leakTest:has('charge')?'Detector alarms at liquid joint':'No alarm on sample',
+   leakTest:has('charge')?'Detector alarms at liquid joint':'No alarm on sample',
    gauges:low+' / '+high+' psig'+(running?' · SH '+sh+' °F · SC '+sc+' °F':' · static'),
    proof:stage+' · '+flow+' CFM · Δ '+Math.abs(delta)+' °F · '+(heat?signal+' µA':low+' / '+high+' psig · SH '+sh+' °F · SC '+sc+' °F')
  }
@@ -172,7 +180,7 @@ export function read(s){
 }
 export function log(s,k){
  const p=read(s)
- if(!(k in p.values)||isolated(k)&&s.power)return false
+ if(!(k in p.values)||(isolated(k)||k.startsWith('cable'))&&s.power)return false
  const value=String(p.values[k])+(unitOf(k)&&p.values[k]!=='OL'?' '+unitOf(k):'')
  const reason=sampleIssue(s,p,k)
  const valid=!reason
@@ -180,7 +188,8 @@ export function log(s,k){
  return valid
 }
 function sampleIssue(s,p,k){
- if(k==='fuse'&&s.power)return 'Isolate the equipment before checking continuity.'
+ if(['fuseV','fuseIn','fuseOut','feedV'].includes(k)&&!s.power)return 'Restore power to check the control feed.'
+ if(k==='fuseV'&&!p.values.fuseIn)return 'No supply at F1. Check X1–C and the drain float first.'
  if(['air','delivery','split'].includes(k)&&!p.flow)return 'No air sample. Check blower operation or request Fan on.'
  if(['fan','vent','coilV','demand'].includes(k)&&!p.cool)return 'Make a cooling request and check control power.'
  if(k==='fan'&&!p.closed)return 'The contactor is open. Check the control circuit first.'
@@ -199,6 +208,11 @@ function sampleIssue(s,p,k){
 }
 // A measurement can be valid yet inconclusive for a particular diagnosis.
 function supports(k,n){
+ if(k==='fuse'){
+   if(n.k==='fuseV')return parseFloat(n.value)>20
+   if(n.k==='fuseOhm')return n.value==='OL'
+   if(n.k==='cableRC')return parseFloat(n.value)<1
+ }
  if(n.k==='coilV')return k==='drop'?n.coilV>0&&n.coilV<20:n.coilV>=20
  if(n.k==='sequence'){
    if(k==='draft')return n.stage==='draft-fail'
@@ -212,6 +226,9 @@ export function evidence(s,k){
  return faults[k].tests.filter(test=>!s.notes.some(n=>n.k===test&&n.valid&&n.revision===s.fixed.length&&supports(k,n)))
 }
 export function evidenceTip(k,t){
+ if(t==='fuseV')return 'Compare F1 and F2 with C, then measure across both test pads.'
+ if(t==='fuseOhm')return 'Lift the fuse from the isolated board. Check the blades on Ω.'
+ if(t==='cableRC')return 'Disconnect both ends of the thermostat cable. Compare R–C with the other pairs.'
  if(t==='coilV')return k==='drop'?'Capture the voltage dip during demand.':'Check for full coil voltage during demand.'
  if(t==='sequence')return k==='sensor'?'Record a failed trial during retry or lockout.':'Record the sequence after it stops at the fault.'
  if(t==='draft')return 'Capture draft and switch status after the proof trial.'

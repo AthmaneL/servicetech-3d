@@ -76,12 +76,12 @@ test('All eligible one-, two- and three-fault cases can be tested and returned t
      for(let n=0;n<180;n++){
        step(s)
        if(n<8)continue
-       const needed=evidence(s,id).filter(k=>!isolated(k)&&k!=='fuse')
+       const needed=evidence(s,id).filter(k=>!isolated(k))
        if(!needed.length)break
        for(const t of needed)log(s,t)
      }
      s.power=false;step(s)
-     for(const k of needs)if(isolated(k)||k==='fuse')log(s,k)
+     for(const k of needs)if(isolated(k))log(s,k)
      assert.equal(canRepair(s,id),'',ids.join()+': '+id+' '+evidence(s,id))
      repair(s,id)
    }
@@ -186,5 +186,36 @@ test('All non-refrigerant repairs have one accepted choice and require isolation
      return result
    })
    assert.equal(trials.filter(x=>!x).length,1,k)
+ }
+})
+
+test('The float, fuse and thermostat cable give distinct evidence on heat and cool calls',()=>{
+ for(const heat of [true,false]){
+  const s=fixture(['drain','fuse'],heat)
+  const volts=()=>{const v=read(s).values;return [v.source,v.float,v.fuseIn,v.fuseV,v.fuseOut,v.control]}
+  assert.deepEqual(volts(),[25.6,25.6,0,0,0,0])
+  assert.equal(log(s,'fuseV'),false)
+  assert.match(s.notes[0].reason,/drain float/)
+  s.power=false;repair(s,'drain');s.power=true
+  assert.deepEqual(volts(),[25.6,0,25.6,25.6,0,0])
+  assert.ok(log(s,'source')&&log(s,'fuseV'))
+  assert.equal(log(s,'fuseOhm'),false)
+  assert.equal(log(s,'cableRC'),false)
+  s.power=false
+  assert.ok(log(s,'fuseOhm'))
+  assert.equal(s.notes[0].value,'OL')
+  assert.ok(log(s,'cableYC'))
+  assert.equal(s.notes[0].value,'OL')
+  assert.match(canRepair(s,'fuse'),/cable R–C/)
+  assert.ok(log(s,'cableRC'))
+  assert.equal(s.notes[0].value,'0.3 Ω')
+  assert.equal(canRepair(s,'fuse'),'')
+  repair(s,'fuse')
+  assert.equal(read(s).values.fuseOhm,.2)
+  assert.equal(read(s).values.cableRC,'OL')
+  s.power=true
+  assert.deepEqual(volts(),[25.6,0,25.6,0,25.6,25.6])
+  assert.ok(log(s,'fuseV'))
+  assert.ok(evidence(s,'fuse').includes('fuseV'))
  }
 })

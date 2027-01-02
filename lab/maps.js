@@ -3,6 +3,9 @@ import {plant,heatCall,pairs,isolated,names} from './plant.js'
 import {b} from './ui.js'
 
 const checks={
+ fuseV:['Fuse test pads','Intact ≈ 0 VAC','Check F1 and F2 to C first. An open fuse with supply and a return path drops the full control voltage.'],
+ fuseOhm:['3 A fuse','Intact ≈ 0.2 Ω','Isolate both feeds and lift the fuse clear of the circuit. An open link reads OL.'],
+ cableRC:['Thermostat cable','Separate wires read OL','Isolate, then disconnect the cable at both ends. Inspect the entry and compare R–C with the other wire pairs.'],
  source:['Transformer','25.6 VAC powered','Measure X1 to common upstream of the float.'],
  float:['Drain safety','Closed ≈ 0 VAC · open ≈ 25.6 VAC','Check across X1 and R, then inspect the pan. Never bypass a water safety.'],
  green:['G fan input','25.6 VAC on fan request','Select the board to request G independently of cooling.'],
@@ -35,11 +38,20 @@ export function route(key){
 }
 export function wiring(s,p=plant(s)){
  const {page,key}=mapState
+ const pro=Array.isArray(s.ids)
  const [location,target,tip]=checks[key],{mode}=route(key)
+ const points=pro&&key==='float'?'X1 F1':pairs[mode]?.[key]
  const pin=(x,y,k,label)=>`<button class="mapPin ${key===k?'picked':''}" data-act="point:${k}" style="left:${x/3.2}%;top:${y/2.5}%" aria-pressed="${key===k}">${label}</button>`
  const sw=(x,y,on)=>`<path d="M${x} ${y} l32 ${on?0:-19}"/><circle cx="${x}" cy="${y}" r="3"/><circle cx="${x+32}" cy="${y}" r="3"/>`
  const maps={
- feed:[`<path d="M42 40H106M138 40H260V112H190"/>
+ feed:pro?[`<path d="M28 45H82M114 45H164M206 45H285V130H216M139 130H33"/>
+ ${sw(82,45,p.fault!=='drain')}
+ <rect x="162" y="34" width="46" height="22"/><path d="M164 45q5 -10 10 0t11 0t11 0t10 0"/>
+ <text x="96" y="16">FLOAT</text><text x="185" y="16">3 A</text>
+ <text x="165" y="117">THERMOSTAT</text><path d="M166 130H191" stroke-dasharray="4 4"/>`,
+ pin(33,45,'source','X1–C')+pin(89,82,'float','X1–F1')+pin(186,82,'fuseV','F1–F2')+pin(282,45,'control','R–C')+pin(43,130,'green','G–C')+pin(174,149,'cableRC','Cable Ω')+pin(80,211,'blowerCap','B1–B2 µF')+pin(229,211,'fuseOhm','Fuse Ω'),
+ 'X1 → float → F1 → 3 A fuse → F2 → R. C is common. G requests the blower. The Ω tests use disconnected components.']:
+ [`<path d="M42 40H106M138 40H260V112H190"/>
  ${sw(106,40,p.fault!=='drain')}
  <text x="132" y="14">FLOAT</text><text x="42" y="88">FAN RELAY</text>
  <text x="198" y="103">THERMOSTAT</text>
@@ -74,8 +86,8 @@ export function wiring(s,p=plant(s)){
  <small>${s.power?p.call?s.mode+' demand':'Standby':'Isolated'} · select a test</small>
  ${page==="flow"?cycle(p,key):`<div class="map"><svg viewBox="0 0 320 250" aria-hidden="true">${drawing}</svg>${pins}</div>`}
  <p>${caption}</p>
- <div class="bank"><small>${location}</small><h3>${names[key]}</h3><strong>${target}</strong><p>${tip}</p>
- ${isolated(key)&&s.power?b('power','Isolate before testing','lock','primary wide'):b('trace:'+key,mode==='A'?'Place clamp':mode?'Measure '+pairs[mode][key].replace(' ','–')+' · '+mode:'Open test','crosshair','primary wide')}
+ <div class="bank"><small>${location}</small><h3>${names[key]}</h3><strong>${target}</strong><p>${pro&&key==='float'?'Check X1 to F1 across the float. Inspect the pan and never bypass the safety.':tip}</p>
+ ${isolated(key)&&s.power?b('power','Isolate before testing','lock','primary wide'):b('trace:'+key,mode==='A'?'Place clamp':mode?'Measure '+points.replace(' ','–')+' · '+mode:'Open test','crosshair','primary wide')}
  ${inactive?'<p>Power isolated. Live voltage and current will read zero.</p>':''}</div>
  <div class="seg">${b('schematic:Off','Off','',s.mode==='Off'?'on':'')+b('schematic:Run',heatCall(s.id)?'Request heat':'Request cooling','',p.call?'on':'')}</div>
  ${b('power',s.power?'Power isolation':'Restore power','circle-power','wide secondary')}

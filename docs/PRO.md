@@ -1,6 +1,6 @@
 # ServiceTech Pro · residential field lab
 
-[Run a service call](../pro.html?v=9.2) or [study a working furnace](../pro.html?v=9.2#heat). Synthesized equipment sound starts on first interaction. The speaker control shows its state and remembers mute. If the browser interrupts playback, tap Retry. The photo workspace runs without WebGL. Walk in 3D adds orbit, lateral movement and zoom in a utility room or outside at the condensing unit. Controls use touch or a mouse.
+[Run a service call](../pro.html?v=9.3) or [study a working furnace](../pro.html?v=9.3#heat). Synthesized equipment sound starts on first interaction. The speaker control shows its state and remembers mute. If the browser interrupts playback, tap Retry. The photo workspace runs without WebGL. Walk in 3D adds orbit, lateral movement and zoom in a utility room or outside at the condensing unit. Controls use touch or a mouse.
 
 ## Work a call
 
@@ -11,6 +11,14 @@
 5. Isolate the virtual equipment and start the repair. Inspect the assembly, choose the part or corrective action, then confirm the result. You can resume an unfinished procedure from the work order.
 6. Refrigerant repairs use a service pad with 3D and photo views. Connect pairs of fittings and watch recovery and pressure rebound. For a leak or restriction, complete the repair and pressure test. The overcharge exercise skips this station and models full recovery and recharge. Check evacuation and isolated decay, then prime, tare and weigh in the specified charge. Transfer rates, pressures, recovery, isolation, decay and service times are illustrative. The virtual tools do not simulate collision physics, contamination or real fluid transport in hoses.
 7. Restore power and review the performance checks after startup. If a problem remains, collect fresh measurements before the next repair. Verify the system and export the completed report to keep a copy outside this browser.
+
+## Trace a control fault
+
+[Open the dead-controls call](../pro.html?v=9.3#fuse). Accepting a new dispatch replaces the active job. In Furnace, tap the control board or open Service → Control fuse. Use the simulated meter to trace X1 → float → F1 → 3 A fuse → F2 → R. Measure each side to C and across the fuse. If the float interrupts the supply, the fuse has no incoming voltage.
+
+Use virtual isolation before lifting the fuse to check its blades on Ω. Select Inspect cable, disconnect the board and thermostat ends in the simulator and compare wire pairs. A close-up shows the conductors at the cabinet entry. The fixture automatically reconnects the components when you leave the meter. After repair you can repeat the same tests.
+
+Off / Run changes the thermostat request. It leaves electrical power available and respects the setpoint, fan setting and blower delays. Use the power icon for virtual isolation. Choose Keep testing this system after verification to operate the same equipment. The stored report retains the original readings and score.
 
 ## Model and limits
 
@@ -24,4 +32,4 @@ The active job and up to 40 recent reports are saved in this browser's local sto
 
 ## Testing
 
-Run `npm test` for the engine tests, including all 359 combinations. Serve the repository at port 4173 with Playwright installed. Run `node tests/pro-calls.cjs` to exercise all 20 complaint selections on a controlled simulation clock. Run `node tests/pro.cjs` for the work order and reload test, `node tests/pro-rig.cjs` for the timed 3D service pad and `node tests/pro-controls.cjs` for audio, panels and thermostat. The controls and work order tests also support `WEBKIT=1`. All four scripts accept a complete Pro URL as the first argument.
+Run `npm test` for the engine tests, including all 359 combinations. Serve the repository at port 4173 with Playwright installed. Run `node tests/pro-calls.cjs` to exercise all 20 complaint selections on a controlled simulation clock. Run `node tests/pro.cjs` for the work order and reload test, `node tests/pro-rig.cjs` for the timed 3D service pad and `node tests/pro-controls.cjs` for audio, panels and thermostat. The controls and work order tests also support `WEBKIT=1`. Run `node tests/pro-fuse.cjs` for the fuse, isolated harness, repair and post-job retest in Chromium or WebKit. All five scripts accept a complete Pro URL as the first argument.

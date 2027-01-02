@@ -46,10 +46,12 @@ function rack(){
 }
 export function manualMeter(s,m,show,blocked,live){
  const p=live?.sample||plant(s),cap=m.type==='cap',locked=cap&&s.power
- const {panel,pins}=fixture(m.type,s,p)
+ const extra=live?.controlFixture?.(s,m)
+ const {panel,pins}=extra||fixture(m.type,s,p)
  const clamp=m.mode==='A'
  show('manual','Digital multimeter',`<div class="hands">
- <div class="dmmTools"><select id="device" aria-label="Test location" ${clamp?'disabled':''}>${Object.entries(choices).map(([k,t])=>`<option value="${k}" ${k===m.type?'selected':''}>${t}</option>`).join('')}</select>${b('quickMeter',live?'Locations':'Quick pairs','','secondary')}</div>
+ <div class="dmmTools"><select id="device" aria-label="Test location" ${clamp?'disabled':''}>${Object.entries(live?.controlFixture?{...choices,board:'Board & 3 A fuse',cable:'Thermostat cable'}:choices).map(([k,t])=>`<option value="${k}" ${k===m.type?'selected':''}>${t}</option>`).join('')}</select>${b('quickMeter',live?'Locations':'Quick pairs','','secondary')}</div>
+ ${extra?'<div class="fixtureActions">'+extra.actions+'</div>':''}
  <div class="measure">
  <div class="workpiece">${clamp?clampBench(p,b,record,m.indoor).replace(/<div class="seg">.*?<\/div>/,''):`<div class="testFace">${panel}${Object.entries(pins).map(([name,[x,y]])=>`<button data-terminal="${name}" ${locked?'disabled':''} style="left:${x}%;top:${y}%">${name}</button>`).join('')}</div>`}</div>
  <div class="meterDeck">${dial()}${rack()}</div>
@@ -58,13 +60,19 @@ export function manualMeter(s,m,show,blocked,live){
  <div id="meterHint" role="status"></div>
  <div id="benchLog"></div>
  <div class="dmmTools"><button class="secondary" id="resetDmm">Unplug all</button><button class="secondary" id="clearTips">Park probes</button></div>
- <p>${clamp?'Use the clamp on one conductor.':advice[m.type]}</p>
+ <p>${clamp?'Use the clamp on one conductor.':extra?.advice||advice[m.type]}</p>
  ${m.type==='board'?b('fanOn',s.fanOn?'Fan on · return to Auto':'Fan Auto · request G','fan','secondary wide'):''}
  ${b('tool:wiring','System schematics','network','secondary wide')}</div>`,true)
  $('modal').classList.add('meterDialog')
  const root=document.querySelector('.measure'),find=q=>root.querySelector(q),dialKnob=$('rotary')
  const hint=$('meterHint'),log=$('benchLog'),screen=find('.benchRead')
  const again=()=>manualMeter(s,m,show,blocked,live)
+ document.querySelectorAll('[data-fixture]').forEach(el=>el.onclick=()=>{
+   const k=el.dataset.fixture
+   if(k==='cable'){m.type='cable';m.lifted=false}
+   else if(!s.power)m[k]=!m[k]
+   m.active=0;m.tips=[];again()
+ })
  const jack=i=>find('[data-jack="'+i+'"]'),tip=i=>find('[data-tip="'+i+'"]'),plug=i=>find('[data-plug="'+i+'"]')
  const pin=name=>find('[data-terminal="'+name+'"]')
  const point=(el,ratio=.5)=>{
@@ -107,14 +115,14 @@ export function manualMeter(s,m,show,blocked,live){
    }
    root.querySelectorAll('[data-terminal]').forEach(el=>el.className='lead'+m.tips.indexOf(el.dataset.terminal))
    const pair=m.tips.map(k=>cap&&k==='C'?'COM':k)
-   const key=m.mode==='OFF'||clamp?null:measured(m.mode,pair)
+   const key=m.mode==='OFF'||clamp?null:extra?extra.measure(m.mode,pair):measured(m.mode,pair)
    const unsafe=s.power&&['Ω','µF'].includes(m.mode)
    const ready=m.plug.every(Boolean)
    const contact=pair.filter(Boolean).length===2
    const reading=key&&ready&&!unsafe&&!locked
    const value=reading?p.values[key]:null
    screen.textContent=clamp?($('amps').textContent+' A~'):locked?'LOCK · Live':m.mode==='OFF'?'OFF':!ready?'LEADS':unsafe?'LOCK':(reading?typeof value==='number'?value.toFixed(1):value:contact?'N/A':'—')+' '+m.mode
-   hint.textContent=message||(clamp?'Clamp one wire to measure AC current.':locked||unsafe?'Isolate and discharge before testing resistance or capacitance.':!ready?'Drag black to COM and red to V Ω µF, or tap a plug and its jack.':m.mode==='OFF'?'Turn the dial or tap a range. A~ opens the current clamp.':reading?names[key]:contact?'No reading for this pair and range. Check the dial and test points.':'Drag each probe onto a terminal, or tap a probe and a terminal.')
+   hint.textContent=message||(clamp?'Clamp one wire to measure AC current.':locked||unsafe?'Isolate and discharge before testing resistance or capacitance.':!ready?'Drag black to COM and red to V Ω µF, or tap a plug and its jack.':m.mode==='OFF'?'Turn the dial or tap a range. A~ opens the current clamp.':reading?(extra?.labels||names)[key]:extra?.hint(m.mode)||(contact?'No reading for this pair and range. Check the dial and test points.':'Drag each probe onto a terminal, or tap a probe and a terminal.'))
    const markup=locked?b('capSafety','Isolate & discharge','lock','primary wide'):unsafe?b('power','Isolate system','lock','primary wide'):reading?record(key):''
    if(log.dataset.markup!==markup){log.dataset.markup=markup;log.innerHTML=markup}
    const violation=unsafe&&contact&&ready?pair.join():null
@@ -200,7 +208,7 @@ export function manualMeter(s,m,show,blocked,live){
      if(!m.tips.includes(name))place(m.active,name)
    }
  })
- $('device').onchange=e=>{m.type=e.target.value;m.tips=[];m.active=0;again()}
+ $('device').onchange=e=>{m.type=e.target.value;m.lifted=m.boardFree=m.statFree=false;m.tips=[];m.active=0;again()}
  $('clearTips').onclick=()=>{m.tips=[];m.active=0;paint()}
  $('resetDmm').onclick=()=>{Object.assign(m,freshMeter(m.type));again()}
  if(clamp){

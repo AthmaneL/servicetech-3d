@@ -17,6 +17,7 @@ export const cases = {
 }
 export const ids = Object.keys(cases)
 export const names = {
+  fuseV:'Fuse drop F1–F2',fuseIn:'Fuse input F1–C',fuseOut:'Fuse output F2–C',feedV:'Feed drop X1–R',fuseOhm:'Removed fuse F1–F2',cableRC:'Isolated cable R–C',
   float:'Float input to output',pan:'Condensate drain',source:'Transformer X1–C',green:'G–C fan request',blowerCap:'Blower capacitor',
   gauges:'Manifold readings',air:'Airflow survey',filter:'Filter inspection',fan:'Fan inspection',coil:'Outdoor coil inspection',
   cap:'C–FAN capacitance',ohm:'A1–A2 resistance',coilV:'A1–A2 voltage',lines:'Drier temperatures',
@@ -88,13 +89,13 @@ export function plant(s) {
     cycle:running?{evap,cond,suction,liquid,sh,sc,low:pressure(evap),high:pressure(cond,'bubble')}:null}
 }
 export const pairs = {
-  VAC:{float:'X1 R',source:'X1 C',green:'G C',line:'L1 L2',load:'T1 T2',coilV:'A1 A2',control:'R C',demand:'Y C',heat:'W C'},
-  'Ω':{ohm:'A1 A2',hsi:'H1 H2'},'µF':{blowerCap:'B1 B2',cap:'COM FAN',herm:'COM HERM'},A:{blowerA:'BLW',inducerA:'IND',amps:'COMP',fanA:'FAN'}
+  VAC:{fuseV:'F1 F2',fuseIn:'F1 C',fuseOut:'F2 C',float:'X1 R',source:'X1 C',green:'G C',line:'L1 L2',load:'T1 T2',coilV:'A1 A2',control:'R C',demand:'Y C',heat:'W C'},
+  'Ω':{fuseOhm:'F1 F2',cableRC:'R C',ohm:'A1 A2',hsi:'H1 H2'},'µF':{blowerCap:'B1 B2',cap:'COM FAN',herm:'COM HERM'},A:{blowerA:'BLW',inducerA:'IND',amps:'COMP',fanA:'FAN'}
 }
 export function measured(mode,points) {
-  return Object.keys(pairs[mode]).find(key=>pairs[mode][key].split(' ').sort().join() === [...points].sort().join())
+  return Object.keys(pairs[mode]).find(key=>key!=='cableRC'&&pairs[mode][key].split(' ').sort().join() === [...points].sort().join())
 }
-export const isolated = key => ['blowerCap','ohm','cap','herm','hsi'].includes(key)
+export const isolated = key => ['fuseOhm','cableRC','blowerCap','ohm','cap','herm','hsi'].includes(key)
 export const needed = s => s.phase==='test'?cases[s.id][4].split(' '):['split',heatCall(s.id)?'sequence':'gauges']
 export function sample(s,key) {
   const p=plant(s)

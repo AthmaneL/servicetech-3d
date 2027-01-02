@@ -19,9 +19,9 @@ export const procedures={
  drain:['Condensate safety','Inspect the pan, float and drain outlet','The pan contains standing water, the float is raised and the drain is obstructed.',
   ['Replace the thermostat','Replace only the float','Clear the drain and empty the pan'],
   'The float has correctly interrupted R. Resolve the water problem.','Run the simulated drain and float test','Water drains freely · switch opens when raised and closes when lowered'],
- fuse:['Control protection','Trace the low-voltage harness','The board specifies a 3 A fuse. A pinched wire has rubbed through at the cabinet.',
-  ['Repair insulation and routing, then fit the specified 3 A fuse','Replace only the 3 A fuse','Replace the transformer'],
-  'A new fuse alone leaves the short in place. Correct the damaged wiring first.','Test for shorts and check the new fuse','Short cleared · grommet fitted · fuse continuous'],
+ fuse:['Control protection','Trace the low-voltage harness','The board specifies a 3 A fuse. At the cabinet entry, exposed copper on the red R and blue C conductors touches under the clamp.',
+  ['Replace damaged cable, protect the entry and fit the specified 3 A fuse','Replace only the 3 A fuse','Replace the transformer'],
+  'A new fuse alone leaves the short in place. Correct the damaged wiring first.','Test for shorts and check the new fuse','R–C isolated OL · grommet fitted · 3 A fuse 0.2 Ω · circuit reconnected'],
  filter:['Return air path','Check filter dimensions and airflow direction','The fitted rack accepts a 16 × 25 × 1 in. filter. Air travels from the return toward the blower.',
   ['Fit a smaller filter with a perimeter gap','Fit the specified filter with its arrow toward the blower','Fit the specified filter with its arrow toward the return grille'],
   'The filter needs a perimeter seal and its arrow must follow airflow.','Check rack seal and close the filter door','No bypass gaps · clean media installed'],
@@ -44,7 +44,7 @@ export const procedures={
   ['Replace the igniter','Service the rod per the equipment manual and check its position','Replace the gas valve'],
   'The burner lights. Investigate the weak flame signal and its return path.','Check the sensor lead and burner ground','Rod aligned · ground verified · recheck µA in run']
 }
-const instantTests=new Set(['pan','filter','coil','vent','fan','fuse','leakTest'])
+const instantTests=new Set(['pan','filter','coil','vent','fan','leakTest'])
 export function testRoute(k){
  if(instantTests.has(k))return 'part:'+k
  if(['air','delivery','draft'].includes(k))return 'air'
@@ -54,7 +54,7 @@ export function testRoute(k){
  if(k==='inducerA')return 'clamp:in'
  return 'trace:'+k
 }
-export const deadTest=t=>isolated(t)||t==='fuse'
+export const deadTest=t=>isolated(t)
 export function checklist(s,k){
  const f=faults[k]
  if(!f)return ''

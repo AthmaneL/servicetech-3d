@@ -25,11 +25,12 @@ export function makeView(get,action,notify){
  new ResizeObserver(fit).observe(root)
  function controls(){
    const {s,playing,speed}=get()
-   $('strip').innerHTML='<div class="buttons">'+[['out','Outdoor','fan'],['in','Furnace','flame'],['stat','Thermostat','thermometer']].map(([k,t,i])=>b('where:'+k,t,i,k===where?'active':'')).join('')+'</div><div class="buttons"><span id="timeText"></span>'+ib('pause',playing?'pause':'play',s.finished?'Run a healthy reference system':playing?'Pause clock':'Resume clock')+b('speed',speed+'×','','','id="speed"')+'</div>'
+   $('strip').innerHTML='<div class="buttons">'+[['out','Outdoor','fan'],['in','Furnace','flame'],['stat','Thermostat','thermometer']].map(([k,t,i])=>b('where:'+k,t,i,k===where?'active':'')).join('')+'</div><div class="buttons"><span id="timeText"></span>'+ib('pause',playing?'pause':'play',playing?'Pause clock':'Resume clock')+b('speed',speed+'×','','','id="speed"')+'</div>'
    const count=s.panels[where]
    const coverLabel=count?(s.power?'Inside view':'Undo bolt · '+count):'Show cover'
    const powerControl=s.power?ib('power','circle-power','Isolate power'):b('power',s.rig?'Service':'Restore','lock-open','active')
-   $('sceneTools').innerHTML=(where==='stat'?'':b('walk',walk?'Photo':'Walk in 3D',walk?'image':'move-3d')+(!walk?ib('spots',spots?'eye':'eye-off','Toggle inspection points'):'')+b('cover',coverLabel,'package-open'))+powerControl
+   const runControl=s.power&&!s.work&&!s.rig?b('runSwitch',s.mode==='Off'?'Run':'Off','','',`aria-label="${s.mode==='Off'?'Request '+(s.heat?'heat':'cooling'):'Turn thermostat off'}"`):''
+   $('sceneTools').innerHTML=runControl+(where==='stat'?'':b('walk',walk?'Photo':'Walk in 3D',walk?'image':'move-3d')+(!walk?ib('spots',spots?'eye':'eye-off','Toggle inspection points'):'')+b('cover',coverLabel,'package-open'))+powerControl
    $('movement').innerHTML=where==='stat'?'':(walk?ib('move:left','arrow-left','Walk left')+ib('move:right','arrow-right','Walk right'):'')+ib('zoom:in','plus','Step closer')+ib('zoom:out','minus','Step back')+ib('home','rotate-ccw','Reset viewpoint')
  }
  function refresh(){
@@ -37,7 +38,7 @@ export function makeView(get,action,notify){
    const inside=where==='in',on=playing&&!document.hidden
    const cover=s.panels[where]
    $('timeText').textContent=String(Math.floor(s.age/60)).padStart(2,'0')+':'+String(s.age%60).padStart(2,'0')
-   $('liveStatus').innerHTML='<i style="background:'+(!s.power||!playing?'#f59660':'')+'"></i>'+(playing?s.exam?(p.call?s.mode+' request':'Standby'):p.stage:s.finished?'Job closed':'Paused')+'<b>'+Math.round(where==='out'?s.outside:s.inside)+'°F</b>'
+   $('liveStatus').innerHTML='<i style="background:'+(!s.power||!playing?'#f59660':'')+'"></i>'+(playing?s.exam?(p.call?s.mode+' request':'Standby'):p.stage:'Paused')+'<b>'+Math.round(where==='out'?s.outside:s.inside)+'°F</b>'
    if(where==='stat'){
      const key=[s.mode,s.fanOn,s.target,Math.round(s.inside),p.call,p.board,s.power].join()
      if(previous===key)return

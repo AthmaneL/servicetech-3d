@@ -65,7 +65,7 @@ export function resume(){
 export function click(){if(enabled)audio.playClick()}
 export function update(s,p,place,playing){
  if(!enabled)return
- const active=playing&&!document.hidden&&!s.finished
+ const active=playing&&!document.hidden
  audio.setMuted(!active)
  const outside=place==='out'
  if(active&&outside&&lastClosed!==p.closed)audio.playContactor(p.closed)

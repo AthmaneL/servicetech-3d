@@ -165,10 +165,14 @@ export function build(root,location,inspect,decorate){
     }
     const pcb=part('board',-.41,0,.7)
     box(pcb,0x1c6246,0,-.4,.57,.89,.38,.035)
-    for(let j=0;j<7;j++){
+    if(decorate){
+      box(pcb,0x8738aa,.259,-.34,.622,.258,.139,.074)
+      for(const x of [.183,.335])box(pcb,metal,x,-.34,.665,.04,.046,.018)
+    }
+    for(let j=0;j<(decorate?5:7);j++){
       box(pcb,black,-.36+j*.12,-.343,.607,.084,.12,.06)
       box(pcb,metal,-.36+j*.12,-.49,.6,.064,.061,.05)
-      pipe(pcb,[0xf06b3b,0x196bcc,0xfac419][j%3],.01,[-.36+j*.12,-.51,.63],[-.36+j*.13,-.63,.65],[.51,-.55-j*.023,.66],[.51,.4,.34])
+      pipe(pcb,decorate?[0xef4234,0x2cb36b,0xfac419,0xeeeeee,0x3083f5][j]:[0xf06b3b,0x196bcc,0xfac419][j%3],.01,[-.36+j*.12,-.51,.63],[-.36+j*.13,-.63,.65],[.51,-.55-j*.023,.66],[.51,.4,.34])
     }
     const heat=part('sequence',0,.33,.6)
     box(heat,frame,0,1.13,.12,1.25,.49,.5)

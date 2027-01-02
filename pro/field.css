@@ -216,3 +216,12 @@
 .pro .testList p{margin:4px 0;font-size:12px}
 .pro details summary{cursor:pointer;padding:12px 0;font-weight:600}
 #transferClock{width:100%;accent-color:var(--green);height:6px}
+.fixtureActions{display:flex;gap:7px;align-items:center;margin:7px 0;font-size:13px;color:var(--muted)}
+.fixtureActions button{flex:1;font-size:13px;padding:5px;min-height:35px;margin:0}
+.fixtureActions button[aria-pressed=true]{background:#163b34;color:var(--green)}
+#sceneTools button[data-act=runSwitch]{font-weight:650;color:#ffe1c8}
+@media(max-width:410px){
+ #sceneTools button:not(.ib) svg{display:none}
+ #sceneTools button:not(.ib){padding:0 7px}
+ .pro .measure .testFace button{width:36px;height:36px;min-height:36px}
+}
