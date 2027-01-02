@@ -52,7 +52,7 @@ export function makeView(get,action,notify){
      return
    }
    if(model){
-     model.update({running:p.fan&&on,blower:p.blower&&on,burning:p.v.flame,heating:p.v.inducer&&on,heat:p.v.igniterHeat,ice:s.ice,cover,screws:s.screws?.[where]},on)
+     model.update({running:p.fan&&on,blower:p.blower&&on,burning:p.v.flame,heating:p.v.inducer&&on,heat:p.v.igniterHeat||s.ember,heatSlope:!on?0:p.v.stage==='igniter'?speed/17:!p.v.igniter&&s.ember?-speed/8:0,ice:s.ice,cover,screws:s.screws?.[where]},on)
      return
    }
    const real=$('real')
@@ -66,10 +66,10 @@ export function makeView(get,action,notify){
      }
      real.querySelector('.frost').style.opacity=s.ice
    }else{
-     const key=[JSON.stringify(p.v),p.call,p.board,s.power,p.blower,s.target,Math.round(s.inside),on].join()
+     const key=[JSON.stringify(p.v),speed,s.ember,p.call,p.board,s.power,p.blower,s.target,Math.round(s.inside),on].join()
      if(previous!==key){
        previous=key
-       $('insidePhoto').innerHTML=equipment({...p.v,signal:p.signal,call:p.call,mode:s.mode,power:p.board,offline:s.power?'No 24 V':'Isolated',type:'furnace',blower:p.blower,room:Math.round(s.inside),target:s.target})
+       $('insidePhoto').innerHTML=equipment({...p.v,ember:s.ember,heatRate:on?speed:0,signal:p.signal,call:p.call,mode:s.mode,power:p.board,offline:s.power?'No 24 V':'Isolated',type:'furnace',blower:p.blower,room:Math.round(s.inside),target:s.target})
        if(!on)$('insidePhoto').getAnimations({subtree:true}).forEach(a=>a.pause())
      }
    }

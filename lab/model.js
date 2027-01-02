@@ -173,11 +173,12 @@ export function build(root,location,inspect,decorate){
     const heat=part('sequence',0,.33,.6)
     box(heat,frame,0,1.13,.12,1.25,.49,.5)
     burner=new T.Group();heat.add(burner)
-    for(let j=0;j<5;j++){
-      const x=-.48+j*.24
+    const heads=decorate?4:5
+    for(let j=0;j<heads;j++){
+      const x=-.48+j*.96/(heads-1)
       cylinder(heat,black,x,1.12,.395,.086,.13,pi/2)
       ring(heat,metal,x,1.12,.464,.086,.015)
-      cylinder(burner,0x56acff,x,1.12,.47,.052,.025,pi/2)
+      if(!decorate)cylinder(burner,0x56acff,x,1.12,.47,.052,.025,pi/2)
     }
     cylinder(heat,brass,0,.8,.38,.046,1.2,0,0,pi/2)
     box(heat,metal,.285,.736,.382,.29,.265,.24)
@@ -211,7 +212,7 @@ export function build(root,location,inspect,decorate){
     renderer.setSize(root.clientWidth,root.clientHeight)
     camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix()
   }
-  const room=decorate?.({T,scene,renderer,camera,controls,indoor,box,cylinder,pipe,ring,plate,parts,invalidate,software})
+  const room=decorate?.({T,scene,renderer,camera,controls,indoor,box,cylinder,pipe,ring,plate,parts,invalidate,software,burner})
   reset();resize()
   const observer=new ResizeObserver(resize);observer.observe(root)
   function draw(now){
@@ -230,6 +231,7 @@ export function build(root,location,inspect,decorate){
     if(spin&&inducing)inducer.rotation.z+=dt*3
     if(spin&&active)rotor.rotation[indoor?'x':'y']+=dt*4
     if(siding)siding.visible=camera.position.z>-.95
+    room?.frame(now)
     renderer.render(scene,camera)
   }
   frameId=requestAnimationFrame(draw)

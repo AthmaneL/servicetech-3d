@@ -202,3 +202,17 @@
  #mainNav #soundControl{min-width:52px;font-size:11px;padding:0 5px}
  #brand em{display:none}
 }
+.pro .repairSteps progress{width:100%;height:7px;accent-color:var(--green);margin-bottom:10px}
+.pro .repairSteps .wide{white-space:normal;line-height:1.4;min-height:50px}
+.pro .repairSteps .met,.pro .proofRow,.pro .testList button{display:flex;align-items:center;text-align:left;gap:10px;font-size:13px;padding:10px 0;line-height:1.4}
+.pro .met,.pro .met svg{color:var(--green)}
+.pro .pending svg{color:var(--hot)}
+.pro .proofRow{border-bottom:1px solid var(--line)}
+.pro .proofRow span{color:#c9d2dc}
+.pro .proofRow b{margin-left:auto;text-align:right}
+.pro .testList{padding:12px;background:#10161b;border:1px solid #37454e;border-radius:12px}
+.pro .testList button{width:100%;border-bottom:1px solid var(--line);border-radius:0;min-height:44px}
+.pro .testList button small{font-size:10px;margin-left:auto;letter-spacing:.3px}
+.pro .testList p{margin:4px 0;font-size:12px}
+.pro details summary{cursor:pointer;padding:12px 0;font-weight:600}
+#transferClock{width:100%;accent-color:var(--green);height:6px}

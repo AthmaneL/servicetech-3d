@@ -107,18 +107,39 @@ export function cutaway(v){
 // Replay compresses the warm-up into one event. The live station samples the
 // same color curve at the fraction of the board's warm-up interval elapsed.
 export function hotSurface(v,duration=0){
- const heating=v.igniter&&v.stage==='igniter',cooling=v.stage==='heat-delay'
- const progress=v.igniter?v.igniterHeat:0
- const timing=heating&&duration?`--heat-time:${duration*.91}ms`:
-   `--heat-time:1s;--heat-delay:-${progress}s;--heat-mode:paused`
- const shape='M0 0 V-24 q0 -5 4 -5 H9 q4 0 4 5 v16 q0 3 -3 3 q-3 0 -3 -3 v-13'
+ const heating=v.igniter&&v.stage==='igniter'
+ const cooling=!v.igniter&&(v.ember>0||duration&&v.stage==='heat-delay')
+ const progress=v.igniter?v.igniterHeat:cooling?v.ember??1:0
+ const length=duration?(cooling?1100:duration*.91):(cooling?8000:17000)/(v.heatRate||1)
+ const run=(heating||cooling)&&(duration||v.heatRate)
+ const offset=duration&&run?0:cooling?1-progress:progress
+ const timing=`--heat-time:${length}ms;--heat-delay:-${offset*length}ms;--heat-mode:${run?'running':'paused'}`
+ // The tip of the blade heats first. The mounting tab and ceramic insulator stay cold.
  return `<g class="element${cooling?' cooling':''}" style="${timing}">
- <rect x="-5" y="-1" width="10" height="21" rx="2" fill="#eee9db" stroke="#938777"/>
- ${line(shape,'#1b1717',5)}
- <circle class="bloom" cx="7" cy="-17" r="51" fill="url(#radiance)"/>
- ${line(shape,'#48403e',3.8,'hsi')}</g>`
+ <path d="M-2 12 Q-4 18 -3 23 M3 12 Q8 20 6 24" fill="none" stroke="#d6cdba" stroke-width="2"/>
+ <path d="M-4 1V-32l1.6-2h5l1.6 2V1Z" fill="#18181a" stroke="#77787b" stroke-width=".6"/>
+ <path d="M-3 0V-32h5V0" fill="#363438"/>
+ <g class="bloom" opacity="0">
+ <ellipse cx="0" cy="-23" rx="31" ry="37" fill="url(#radiance)"/>
+ <rect x="-4" y="-33.5" width="8" height="30" rx="1.6" fill="url(#elementFire)"/>
+ <path d="M-2 -11V-30H2V-11" stroke="#ff650c" stroke-width="8" filter="url(#hsiDiffusion)" fill="none"/>
+ </g>
+ <path class="hsi" d="M-1.85 -10V-30Q0 -33 1.85 -30V-10" fill="none" stroke="#363237" stroke-width="3.1" stroke-linejoin="round"/>
+ <path d="M-4 0V-33H4V0Z" fill="url(#hsiFoot)"/>
+ ${many(9,i=>line('M-3 '+(-30+i*2.5)+'h6','#431c1055',.25))}
+ ${v.stage==='igniter-fail'?line('M-4 -17l3 1 2 -2 3 1','#090807',1.3):''}
+ <rect x="-7" y="-1" width="14" height="17" rx="1.7" stroke="#655f56" stroke-width=".6" fill="url(#insulator)"/>
+ <path d="M-7 2H7M-7 4H7" stroke="#665f5466" stroke-width=".65"/>
+ <rect x="-13" y="8" width="26" height="3.6" rx=".65" fill="url(#hsiBracket)" stroke="#26252a" stroke-width=".4"/>
+ ${dot(-10,9.8,1.1,'#302f2f')+dot(10,9.8,1.1,'#302f2f')}</g>`
 }
-export const radiance='<radialGradient id="radiance"><stop stop-color="#ffca59"/><stop offset=".37" stop-color="#ff700a" stop-opacity=".69"/><stop offset="1" stop-color="#ff3500" stop-opacity="0"/></radialGradient>'
+export const radiance=`<radialGradient id="radiance">
+ <stop stop-color="#ffb04a" stop-opacity=".83"/><stop offset=".34" stop-color="#ff6613" stop-opacity=".4"/><stop offset="1" stop-color="#ff4100" stop-opacity="0"/></radialGradient>
+ <linearGradient id="elementFire" x2="0" y2="1"><stop stop-color="#ffb644"/><stop offset=".55" stop-color="#ff7c13"/><stop offset="1" stop-color="#811302" stop-opacity="0"/></linearGradient>
+ <linearGradient id="hsiFoot" x2="0" y2="1"><stop stop-color="#7b2003" stop-opacity="0"/><stop offset=".46" stop-color="#8b2308" stop-opacity=".08"/><stop offset=".75" stop-color="#5b180b" stop-opacity=".67"/><stop offset="1" stop-color="#1e2025"/></linearGradient>
+ <linearGradient id="insulator"><stop stop-color="#867b69"/><stop offset=".25" stop-color="#eadfca"/><stop offset=".6" stop-color="#f6efda"/><stop offset="1" stop-color="#a59a84"/></linearGradient>
+ <linearGradient id="hsiBracket" x2="0" y2="1"><stop stop-color="#fbfbf3"/><stop offset=".43" stop-color="#858382"/><stop offset="1" stop-color="#474444"/></linearGradient>
+ <filter id="hsiDiffusion" x="-350%" y="-90%" width="800%" height="300%"><feGaussianBlur stdDeviation="3.2"/></filter>`
 function controlFace(v){
  const on=v.power!==false,request=v.call,mode=v.mode??(v.type==='split'?'Cool':'Heat')
  const target=v.target??(mode==='Cool'?72:70),room=v.room??(request?mode==='Cool'?78:64:target)
@@ -131,7 +152,7 @@ function controlFace(v){
 }
 function furnacePhoto(v,duration){
  const lit=v.gas&&v.flame
- const zoom=['igniter','gas','igniter-fail'].includes(v.stage)
+ const zoom=['igniter','gas','igniter-fail'].includes(v.stage)||v.ember>0
  const status=[['Inducer',v.inducer],['Draft proven',v.pressureClosed],['Igniter',v.igniter],['Gas valve',v.gas],['Burners',lit],['Blower',v.blower]]
  return controlFace(v)+
  `<defs>${radiance}</defs>
@@ -141,13 +162,17 @@ function furnacePhoto(v,duration){
  <g class="blueFire" style="animation-delay:-${i*59}ms"><path d="M-14 0 Q-16 -24 -26 -55 Q-4 -39 -3 -60 Q8 -40 23 -53 Q14 -17 14 0Z" fill="url(#burn)"/>
  <ellipse rx="14" ry="8" fill="#2272ff" stroke="#86faff" stroke-width="2"/>
  ${many(6,j=>`<path d="M${j*4-12} 0q2 -${30+j%3*7} 4 0" fill="#82eaff"/>`)}</g></g>`):''}
- <g transform="translate(251 250) rotate(28)">${hotSurface(v,duration)}</g>
+ <g transform="translate(260 261) rotate(32)">${hotSurface(v,duration)}</g>
  ${v.gas?dot(409,356,9,ok,'#143f35'):''}
  ${v.power!==false?dot(313,467,4,ok):''}
- ${zoom?`${line('M153 235 H221 L259 229','#ffe5ac',2)}
- ${dot(97,229,69,'#191820','#fff4d7')+dot(97,229,61,'#292424','#4a4a4d')}
- <g transform="translate(74 263) scale(2.45)">${hotSurface(v,duration)}</g>
- ${box(27,285,142,30,'#141921')+label(98,306,'Igniter · 2.5×',white,18)}`:''}
+ ${zoom?`${line('M175 230 H221 L272 239','#f3dcbc',1.6)}
+ <defs><clipPath id="igniterLens"><rect x="14" y="160" width="168" height="135" rx="12"/></clipPath></defs>
+ ${box(12,158,172,164,'#151b20','#757c83',12)}
+ <g clip-path="url(#igniterLens)">
+ ${dot(151,181,91,'#292726','#6e6761',12)+dot(151,181,64,'#141616','#3f3935',9)}
+ ${many(18,i=>`<path transform="rotate(${i*20} 151 181)" d="M151 234v12" stroke="#756b60" stroke-width="2"/>`)}
+ <g transform="translate(80 264) rotate(19) scale(2.55)">${hotSurface(v,duration)}</g></g>
+ ${label(98,314,'Igniter · 2.5×',white,16)}`:''}
  ${box(12,337,178,248,'#111823ef','#65717d',13)}
  ${status.map(([t,on],i)=>dot(33,365+33*i,6,on?ok:'#515969')+label(50,372+33*i,t,on?white:idle,19,'start')).join('')}
  ${line('M26 547H176','#465364')+label(100,573,lit?(v.signal??0).toFixed(1)+' µA':'No flame',lit?v.signal<1?red:ok:idle,19)}`

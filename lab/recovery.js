@@ -5,13 +5,13 @@ import {$,b,row} from './ui.js'
 const stations=[
  ['Recover','Recovery machine','Recovery tank',[
  ['Place recovery tank on scale'],['Blue hose','gas','low'],['Red hose','liquid','high'],['Yellow hose','service','in'],['Outlet hose','out','tank'],
- ['Check tank capacity & isolate air'],['Evacuate service hoses'],['Open recovery tank inlet'],['Open manifold & machine valves'],['Recover into tank'],['Self-purge machine into tank'],['Close valves & capture residual refrigerant'],['Remove outlet','out','tank'],['Remove yellow','service','in'],['Remove red','liquid','high'],['Remove blue','gas','low']]],
+ ['Check rated fill limit, tare and available capacity'],['Evacuate service hoses'],['Open recovery tank inlet'],['Confirm closed recovery path and open valves'],['Recover into tank'],['Self-purge machine into tank'],['Verify recovery and no rebound, isolate and capture hose contents'],['Remove outlet','out','tank'],['Remove yellow','service','in'],['Remove red','liquid','high'],['Remove blue','gas','low']]],
  ['Repair & test','Regulator','Dry nitrogen',[
- ['Repair leaking liquid joint'],['Fit regulator','tank','in'],['Test hose','out','service'],['Red hose','liquid','high'],['Run regulated pressure test'],['Check hold & finish nitrogen test'],['Remove red','liquid','high'],['Remove test hose','out','service'],['Remove regulator','tank','in']]],
+ ['Repair leaking liquid joint'],['Fit regulator','tank','in'],['Test hose','out','service'],['Red hose','liquid','high'],['Run regulated dry nitrogen leak test at fixture test pressure'],['Check joints and hold, then end the nitrogen test at zero gauge pressure'],['Remove red','liquid','high'],['Remove test hose','out','service'],['Remove regulator','tank','in']]],
  ['Evacuate','Vacuum pump','Micron gauge',[
- ['Blue hose','gas','low'],['Vacuum hose','service','in'],['Fit gauge','liquid','tank'],['Open vacuum path & run pump'],['Isolate pump & check decay'],['Remove pump hose','service','in'],['Remove gauge','liquid','tank'],['Remove blue','gas','low']]],
+ ['Blue hose','gas','low'],['Vacuum hose','service','in'],['Fit gauge','liquid','tank'],['Open vacuum path & run pump'],['Isolate system from pump and start decay test'],['Remove pump hose after decay test and tool isolation','service','in'],['Remove gauge','liquid','tank'],['Remove blue','gas','low']]],
  ['Charge','Line evacuator','Supply tank',[
- ['Place supply tank on scale'],['Red hose','liquid','high'],['Yellow hose','tank','service'],['Evacuation hose','low','in'],['Evacuate charging lines · tank closed'],['Isolate evacuator'],['Remove evacuation hose','low','in'],['Tare scale'],['Open supply & prime sealed line'],['Weigh in charge'],['Close valves & recover hose contents'],['Remove yellow','tank','service'],['Remove red','liquid','high'],['Reassemble & finish']]]
+ ['Place supply tank on scale'],['Red hose','liquid','high'],['Yellow hose','tank','service'],['Evacuation hose','low','in'],['Evacuate charging lines · tank closed'],['Isolate evacuator'],['Remove evacuation hose','low','in'],['Prime sealed line with R-410A liquid · unit isolated'],['Tare scale after priming'],['Weigh in charge'],['Close valves & recover hose contents'],['Remove yellow','tank','service'],['Remove red','liquid','high'],['Check service caps, seals and valve positions']]]
 ]
 // Coordinates in the service pad viewBox. Large tap targets lead to the actual
 // fittings so adjacent ports stay distinguishable on narrow phones.
@@ -65,9 +65,9 @@ function scene(photo,r,tool,tank,display){
  ${keys.map(k=>`<path d="M${targets[k].slice(0,2)}L${fittings[k].slice(0,2)}" fill="none" stroke="#362d24" stroke-width="6"/><path d="M${targets[k].slice(0,2)}L${fittings[k].slice(0,2)}" stroke="#e9b45e" stroke-width="4"/>`).join('')}
  ${r.lines.map(([a,c],i)=>hose(a,c,i)).join('')}
  ${caption(65,19,'R-410A · OFF',111)}
- ${gauge?`<rect x="238" y="266" width="40" height="22" fill="#a0ae85"/><text x="258" y="281" font-size="14" text-anchor="middle" fill="#182019">${r.step>4?'410':r.step>3?'350':'—'}</text>`:''}
+ ${gauge?`<rect x="238" y="266" width="40" height="22" fill="#a0ae85"/><text id="micronDisplay" x="258" y="281" font-size="14" text-anchor="middle" fill="#182019">${r.step>4?'410':r.step>3?'350':'—'}</text>`:''}
  ${caption(79,403,tool,150)+caption(266,403,tank,178)}
- ${caption(269,372,display,117)}
+ <g id="photoMass">${caption(269,372,display,117)}</g>
  </svg>
  ${keys.map(k=>{
  const [x,y,name]=targets[k]
@@ -93,30 +93,34 @@ export function recovery(photo,s,show,persist,done,practice=false){
  const [name,tool,tank,steps]=stations[stage]
  const [baseTask,a,c]=steps[step],mass=104+extra,charge=baseTask==='Weigh in charge'
  const pro=!!s.service
- const task=stage===1&&step===0?({restriction:'Replace restricted liquid drier',over:'Inspect circuit before recharging'}[s.service]||baseTask):baseTask
+ const task=stage===1&&step===0?({restriction:'Replace restricted liquid drier under simulated nitrogen flow',charge:'Repair confirmed joint and renew drier under simulated nitrogen flow',over:'Inspect circuit before recharging'}[s.service]||baseTask):baseTask
+ const closedCircuit=s.service==='over'
+ const station=closedCircuit&&stage>1?stage:stage+1
  const recovered=pro&&s.service!=='charge'?mass+(s.service==='over'?16:0):68
  if(pro){r.since??=Date.now();r.mass=recovered}
- const seconds=pro?({'0-10':Math.ceil((recovered-2)/22),'1-5':3,'2-4':7,'2-5':6,'3-10':5}[stage+'-'+step]||0):0
+ const seconds=pro?({'0-10':Math.ceil((recovered-2)/22),'0-11':3,'1-5':3,'2-4':7,'2-5':6,'3-10':5}[stage+'-'+step]||0):0
  const until=seconds?r.since+seconds*1000:0
  const display=[
  step>10?'NET '+recovered+' oz':step>9?'NET '+(recovered-2)+' oz':step?'NET 0 oz':'Scale empty',
  step>5?'Hold passed':step>4?'Holding':'Isolated',
  step>4?'410 microns':step>3?'350 microns':'— µm',
- step>9?'−'+mass+' oz':step>7?'0 oz':step?'20 lb 0 oz':'Scale empty'
+ step>9?'−'+mass+' oz':step>8?'0 oz':step?'20 lb 0 oz':'Scale empty'
  ][stage]
+ const readout=seconds?'Measuring…':display
  const endpoint=k=>k==='tank'?(stage===2?'Gauge':'Valve'):ports[k][2]
  const spec=stage===3||practice&&stage===0&&!step
  show('rig','Recovery & charging',`<div class="benchWrap">
- <small>${practice?'Practice':'Work order'} · ${stage+1}/4 · ${name} · Step ${step+1} of ${steps.length}</small>
+ <small>${practice?'Practice':'Work order'} · ${station}/${closedCircuit?3:4} · ${name} · Step ${step+1} of ${steps.length}</small>
  <progress style="width:100%;accent-color:#ff863e" value="${step}" max="${steps.length}"></progress>
  <div class="padMenu"><button id="photoRig" aria-pressed="${!r.three}">Photo</button><button id="spaceRig" aria-pressed="${!!r.three}">3D workspace</button></div>
- ${r.three?padScene(r):scene(photo,r,tool,tank,display)}
+ ${r.three?padScene(r):scene(photo,r,tool,tank,readout)}
  <form id="advanceRig">
  ${a?`<strong>${task} · ${endpoint(a)} ↔ ${endpoint(c)}</strong>`:''}
  ${spec?row('Nameplate · 6 lb 8 oz','Line +'+extra+' oz'):''}
  ${practice&&!stage&&!step?'<label>Training unit<select id="fixture"><option value="8">Split A · +8 oz line correction</option><option value="12" '+(extra===12?'selected':'')+'>Split B · +12 oz line correction</option></select></label>':''}
  ${charge?'<label>Total charge in ounces<input id="weight" type="number" inputmode="decimal" min="0" required></label>':''}
  ${pro?'<div id="pumpTrace"></div>':''}
+ ${seconds?'<progress id="transferClock" aria-label="Accelerated service time" max="'+seconds+'" value="0"></progress>':''}
  <div id="rigError" role="status">${a?'Tap both fittings in either order.':stage===0&&step===10?'Closed transfer to the recovery cylinder. No venting.':''}</div>
  <button class="primary wide" disabled>${task}</button></form>
  <details><summary>Service log · ${r.actions.length}</summary>${r.actions.map(x=>'<p>'+x+'</p>').join('')}</details>
@@ -126,6 +130,7 @@ export function recovery(photo,s,show,persist,done,practice=false){
  function refresh(){persist();recovery(photo,s,show,persist,done,practice)}
  const btn=$('advanceRig').querySelector('button'),msg=$('rigError')
  btn.dataset.until=until
+ if(seconds&&$('micronDisplay'))$('micronDisplay').textContent='—'
  btn.dataset.pair=a?'1':''
  btn.disabled=!!a||Date.now()<until
  function waiting(){
@@ -138,7 +143,7 @@ export function recovery(photo,s,show,persist,done,practice=false){
  if(r.three){
    try{
      document.querySelector('dialog').classList.add('padDialog')
-     mountPad(r,tool,tank,display,persist)
+     mountPad(r,tool,tank,readout,persist)
    }catch(error){
      console.warn(error)
      r.three=false;refresh()
@@ -171,12 +176,15 @@ export function recovery(photo,s,show,persist,done,practice=false){
      msg.textContent='Transfer blocked. Multiply pounds by 16, add remaining ounces and line correction.'
      return
    }
+   if(pro&&stage===2&&step===5)r.actions.push('Vacuum isolated · 350 → 410 microns · decay passed · service tools isolated')
+   if(pro&&stage===0&&step===11)r.actions.push('Recovery complete · '+recovered+' oz · rebound check passed')
+   if(pro&&stage===1&&step===5)r.actions.push('Nitrogen test · no simulated pressure loss or leaks at joints')
    if(a){
      if(task.startsWith('Remove'))r.lines=r.lines.filter(pair=>!pair.includes(a))
      else r.lines.push([a,c])
    }
-   r.actions.push(task+(a?' · '+endpoint(a)+' ↔ '+endpoint(c):charge?' · '+mass+' oz':stage===0&&step===10?' · '+recovered+' oz':stage===2&&step===4?' · 410 microns':''))
-   if(++r.step===steps.length){r.step=0;r.stage++;delete r.layout}
+   r.actions.push(task+(a?' · '+endpoint(a)+' ↔ '+endpoint(c):charge?' · '+mass+' oz':stage===0&&step===10&&!pro?' · '+recovered+' oz':stage===2&&step===4?' · 350 microns':''))
+   if(++r.step===steps.length){r.step=0;r.stage++;if(closedCircuit&&r.stage===1)r.stage++;delete r.layout}
    if(pro)r.since=Date.now()
    if(r.stage===stations.length){done();return}
    refresh()

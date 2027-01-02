@@ -98,3 +98,93 @@ test('R-410A practice calculator reads bubble at 375 psig without rounding satur
  assert.equal(sat.toFixed(2),'111.68')
  assert.equal(ptCalculation('bubble',1000,102).sat,undefined)
 })
+
+test('Cold igniter stays dark and a warm element cools after proof',()=>{
+ const fault=newJob({heat:true,ids:['igniter']})
+ const normal=newJob({heat:true,ids:[]})
+ let warming=false,hot=false,cooling=false
+ for(let i=0;i<95;i++){
+   step(fault);step(normal)
+   assert.equal(fault.ember,0)
+   assert.equal(read(fault).v.flame,false)
+   const v=read(normal).v
+   if(v.stage==='igniter'&&normal.ember>0&&normal.ember<1)warming=true
+   if(v.stage==='gas'&&normal.ember===1)hot=true
+   if(v.stage==='heat-delay'&&normal.ember>0&&normal.ember<1)cooling=true
+ }
+ assert.ok(warming&&hot&&cooling)
+ assert.equal(normal.ember,0)
+})
+
+test('A failed proof or trial must be captured before authorizing an ignition repair',()=>{
+ for(const [id,k] of [['draft','draft'],['igniter','hsi'],['sensor','signal']]){
+   const job=fixture([id],true,6)
+   assert.ok(log(job,'sequence'))
+   assert.ok(evidence(job,id).includes('sequence'))
+   step(job,190)
+   assert.ok(log(job,'sequence'))
+   if(isolated(k)){job.power=false;step(job)}
+   assert.ok(log(job,k))
+   assert.deepEqual(evidence(job,id),[])
+ }
+})
+
+test('Voltage dip and open winding cannot use the same coil sample',()=>{
+ const s=fixture(['drop','contact'],false,10)
+ log(s,'coilV');log(s,'demand')
+ assert.deepEqual(evidence(s,'drop'),[])
+ assert.ok(evidence(s,'contact').includes('coilV'))
+ step(s,30)
+ log(s,'coilV')
+ assert.ok(!evidence(s,'contact').includes('coilV'))
+})
+
+test('Refrigeration diagnosis waits for airflow, with fresh readings after repair',()=>{
+ const s=fixture(['blower','charge'])
+ assert.ok(!log(s,'gauges'))
+ assert.match(s.notes[0].reason,/airflow/)
+ s.metered={red:true,low:true}
+ s.power=false;step(s)
+ repair(s,'blower')
+ assert.deepEqual(s.metered,{})
+ assert.equal(s.low,s.high)
+ s.power=true;step(s,90)
+ assert.ok(!verified(s))
+ assert.ok(log(s,'gauges'))
+ assert.deepEqual(evidence(s,'charge'),['air','leakTest'])
+})
+
+test('The high limit removes flame before the blower stops',()=>{
+ const s=fixture(['filter'],true,90)
+ for(let i=0;i<30&&!s.limit;i++)step(s)
+ assert.ok(s.limit>0)
+ assert.equal(read(s).v.flame,false)
+ assert.equal(read(s).v.gas,false)
+ assert.equal(read(s).blower,true)
+})
+
+test('All non-refrigerant repairs have one accepted choice and require isolation',async()=>{
+ const {procedures,advanceTask}=await import('../pro/procedures.js')
+ assert.equal(Object.keys(procedures).length,13)
+ for(const k in procedures){
+   const s=newJob({ids:[k]})
+   s.work={k,actions:[],step:0}
+   assert.ok(advanceTask(s,'inspect'))
+   s.power=false
+   assert.equal(advanceTask(s,'inspect'),'')
+   assert.ok(advanceTask(s,'confirm'))
+   const trials=['0','1','2'].map(cmd=>{
+     const trial=structuredClone(s)
+     const result=advanceTask(trial,cmd)
+     if(!result){
+       assert.equal(advanceTask(trial,'confirm'),'')
+       assert.equal(trial.work.actions.length,3)
+     }else{
+       assert.equal(trial.work.step,1)
+       assert.equal(trial.errors,1)
+     }
+     return result
+   })
+   assert.equal(trials.filter(x=>!x).length,1,k)
+ }
+})

@@ -1,6 +1,6 @@
 # ServiceTech · Field Simulator
 
-[Open ServiceTech Pro](pro.html?v=9.1) · [Watch furnace startup](pro.html?v=9.1#heat) · [Watch cooling](pro.html?v=9.1#cool) · [Choose a service call](pro.html?v=9.1#dispatch)
+[Open ServiceTech Pro](pro.html?v=9.2) · [Watch furnace startup](pro.html?v=9.2#heat) · [Watch cooling](pro.html?v=9.2#cool) · [Choose a service call](pro.html?v=9.2#dispatch)
 
 Pro pairs the manual instruments and movable 3D tools with a changing system, a customer interview and a work order. Start with the blower call or use Dispatch to select one to three concurrent faults. Read the [field lab notes](docs/PRO.md) for the model, controls and limitations.
 

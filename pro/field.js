@@ -5,6 +5,7 @@ import {wiring,mapState,route,selectMap} from '../lab/maps.js'
 import {recovery} from '../lab/recovery.js'
 import {leavePad} from '../lab/pad.js'
 import * as audio from './sound.js'
+import {advanceTask,serviceSteps,checklist,proofPanel,testRoute,deadTest} from './procedures.js'
 import * as desk from './desk.js'
 import {advice,conversation,localQuestion} from './mentor.js'
 import {makeView} from './view.js'
@@ -15,7 +16,7 @@ if(!s)s=step(newJob(),18)
 // Migrate saved v9.0 inspection windows. Zero means the internals are visible.
 for(const k of ['in','out'])if(s.cutaway?.[k])s.panels[k]=0
 delete s.cutaway
-let suspended
+let suspended,returnToJob=false,fromPower=false
 const modal=$('modal')
 const get=()=>({s,p:read(s),playing,speed})
 const view=makeView(get,action,notify)
@@ -30,18 +31,20 @@ function persist(){
  catch{$('toast').textContent='Storage full. Export your service report.';$('toast').classList.add('show')}
 }
 function show(type,title,content,large=false){
+ const previousScroll=topic===type&&type==='rig'?modal.querySelector('.body')?.scrollTop||0:0
  if(topic==='rig'&&type!=='rig')leavePad()
  topic=type
  modal.className=large?'large':''
  modal.innerHTML='<div class="modal-head"><h2 id="modalTitle">'+title+'</h2>'+ib('close','x','Close')+'</div><div class="body">'+content+'<div id="alertLine" role="status"></div></div>'
  if(!modal.open)modal.showModal()
- modal.querySelector('.body').scrollTop=0
+ if(type==='rig'&&$('transferClock'))queueMicrotask(()=>{if(topic==='rig')updateRecovery()})
+ modal.querySelector('.body').scrollTop=previousScroll
 }
 function close(){leavePad();live=null;topic='';modal.close();persist();rail()}
-modal.oncancel=e=>{e.preventDefault();close()}
+modal.oncancel=e=>{e.preventDefault();action('close')}
 modal.onclick=e=>{if(e.target===modal){
  const a=modal.getBoundingClientRect()
- if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)close()
+ if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)action('close')
 }}
 const tools=[['meter','Meter','zap'],['manifold','Manifold','gauge'],['air','Airflow','wind'],['temp','Probes','thermometer'],['map','Schematics','network'],['trends','Trends','chart-line'],['kit','Service','wrench'],['work','Job','clipboard-list']]
 function nav(){
@@ -76,11 +79,12 @@ function sync(){
      if(topic==='cycle')$('lineTemps').textContent=p.running?p.suction+' / '+p.liquid+' °F':'—'
    }else if($('flowPanel'))$('flowPanel').replaceChildren(content.content)
  }
- if($('proofRead'))$('proofRead').innerHTML=row('Operating state',p.stage)+row('Airflow',p.flow+' CFM')+row('Temperature difference',Math.abs(p.delta)+' °F')+(s.heat?'':row('SH / SC',p.running?p.sh+' / '+p.sc+' °F':'—'))
+ if($('proofRead'))$('proofRead').innerHTML=proofPanel(s,p)
  if(topic==='rig'&&s.rig&&$('pumpTrace'))updateRecovery()
  audio.update(s,p,view.place(),playing)
 }
 function boot(){
+ returnToJob=fromPower=false
  playing=!s.finished
  if(playing)audio.resume()
  nav();view.command('start',s.heat?'in':'out');rail();persist()
@@ -100,7 +104,11 @@ setInterval(()=>{
 },1000)
 
 function openMeter(type,mode){
- if(type)hand=freshMeter(type)
+ if(type){
+   const fitted=hand.plug
+   hand=freshMeter(type)
+   if(returnToJob)hand.plug=fitted
+ }
  if(mode)hand.mode=mode
  hand.indoor=view.place()==='in'
  live={sample:read(s)}
@@ -145,26 +153,35 @@ function showWork(){
  show('work','Work order #'+s.number,'<h1>'+complaint(s).title+'</h1><p>“'+complaint(s).complaint+'”</p>'+b('interview','Ask the customer','message-square-text','secondary wide')+b(s.finished?'report':'repair',s.finished?'Open report':'Diagnose & repair','wrench','primary wide')+b('notes','Evidence · '+s.notes.length,'notebook-pen','secondary wide')+b('mentor','Field coach','headset','secondary wide',s.exam&&!s.finished?'disabled':'')+b('spec','Equipment targets','book-open','secondary wide')+b('dispatch','New dispatch','clipboard-list','secondary wide'))
 }
 function power(){
- if(s.rig)return action('continue')
- show('power','Safety station','<small>Simulation only</small><p>'+(s.power?'The virtual safety procedure isolates both electrical feeds, checks the tester, proves absence of voltage and discharges stored energy before component testing.':'The virtual rig is locked out. Restore power to resume the simulation. Open views stay open. The lab simulates secured guards and active interlocks during operation.')+'</p>'+b('toggle',s.power?'Run virtual isolation':'Restore power & run',s.power?'lock':'lock-open','primary wide')+'<p>Real service requires qualified personnel and equipment-specific safety procedures.</p>')
+ if(s.rig||s.work)return diagnose()
+ fromPower=topic==='repair'||topic==='commission'||returnToJob
+ show('power','Safety station','<small>Simulation only</small><p>'+(s.power?'The virtual safety station isolates both electrical feeds, verifies the tester before and after checking for voltage, and discharges stored energy. On heat calls the lab also secures the gas supply.':'The virtual rig is locked out. Restore power to resume the simulation. Open views stay open. The lab simulates secured guards and active interlocks during operation.')+'</p>'+b('toggle',s.power?'Run virtual isolation':'Restore power & run',s.power?'lock':'lock-open','primary wide')+'<p>Real service requires qualified personnel and equipment-specific safety procedures.</p>')
 }
 function diagnose(){
  if(s.demo)return showWork()
  if(s.finished)return action('report')
- if(s.rig)return action('continue')
+ returnToJob=false
+ if(s.rig)return runRig()
+ if(s.work)return show('procedure','Repair procedure',serviceSteps(s))
  show('repair','Diagnosis & verification',desk.repairPanel(s,read(s)))
- $('reason').oninput=e=>{s.question=e.target.value}
+ $('reason').oninput=e=>{s.question=e.target.value;persist()}
+ $('cause').value=s.candidate||''
  $('cause').onchange=e=>{
-   const f=faults[e.target.value]
-   $('estimate').innerHTML=f?row(f.repair,'$'+f.cost):''
+   s.candidate=e.target.value
+   $('estimate').innerHTML=checklist(s,s.candidate)
+   persist()
  }
+ $('estimate').innerHTML=checklist(s,s.candidate)
  sync()
 }
 function apply(k){
  s.summary+=(s.summary?'\n':'')+faults[k].cause+' — '+s.question
- if(s.rig)s.serviceLog=[...s.rig.actions]
- s.question='';repair(s,k);persist();close()
- notify('Repair recorded. Restore power to verify performance.')
+ const actions=s.rig?s.rig.actions:s.work.actions
+ s.serviceLog=[...(s.serviceLog||[]),...actions]
+ const thaw=s.ice>.01
+ if(thaw)s.serviceLog.push('Simulated thaw and drainage check completed')
+ s.question='';repair(s,k);hand=freshMeter();persist();close()
+ show('commission','Repair complete','<small>Work order #'+s.number+'</small><h1>'+faults[k].repair+'</h1><p>'+esc(actions.at(-1))+'</p>'+(thaw?'<p>The lab allowed the coil to thaw and checked drainage.</p>':'')+'<p>Test instruments are parked. The simulation will secure guards and restore the required supplies for a test run.</p>'+b('power','Restore & check performance','circle-power','primary wide')+b('repair','Review evidence','notebook-pen','secondary wide'))
 }
 function doRepair(){
  const k=$('cause').value
@@ -172,11 +189,13 @@ function doRepair(){
  if(s.question.trim().length<5)return notify('Add your diagnostic reasoning before proceeding.')
  const error=canRepair(s,k)
  if(error){persist();return notify(error)}
+ s.metered={};hand=freshMeter()
  if(['charge','restriction','over'].includes(k)){
    s.service=k;s.rig={three:true,extra:s.extra,actions:[]}
    persist();return runRig()
  }
- apply(k)
+ s.work={k,step:0,actions:[]}
+ persist();diagnose()
 }
 function runRig(){
  if(!s.rig)return
@@ -184,21 +203,29 @@ function runRig(){
  sync()
 }
 function updateRecovery(){
- const r=s.rig,step=r.step
- const btn=document.querySelector('#advanceRig button')
- const wait=Number(btn.dataset.until)
- const age=Math.max(0,(Date.now()-r.since)/1000)
- let text=''
- if(r.stage===1&&step===5)text=Date.now()<wait?'Pressure hold in progress…':'Hold passed · no simulated loss'
- if(r.stage===2&&step===4)text='Pump running · '+Math.round(350+18000*Math.exp(-age/.65))+' µm'
- if(r.stage===2&&step===5)text='Isolated decay · '+Math.round(410-60*Math.exp(-age/1.2))+' µm'
- if(r.stage===0&&step===10)text='Recovered · '+Math.min(r.mass-2,Math.floor(age*22))+' oz'
- if(r.stage===3&&step===10)text='Transferred · '+Math.min(104+s.extra,Math.floor(age*24))+' oz'
+ const progress=$('transferClock')
+ if(!progress)return
+ const r=s.rig,btn=document.querySelector('#advanceRig button')
+ const now=Date.now(),age=Math.max(0,(now-r.since)/1000)
+ const ready=now>=Number(btn.dataset.until)
+ progress.value=age
+ const microns=r.stage===2?Math.round(r.step===4?350+18000*Math.exp(-age/.65):410-60*Math.exp(-age/1.2)):0
+ const label={
+  '0-10':['Recovered',Math.min(r.mass-2,Math.floor(age*22))+' oz'],
+  '0-11':['Rebound check',ready?'Passed · '+r.mass+' oz':'Holding…'],
+  '1-5':['Nitrogen hold',ready?'Passed':'Holding…'],
+  '2-4':['Pump running',microns+' µm'],
+  '2-5':['Isolated decay',microns+' µm'],
+  '3-10':['Transferred',Math.min(104+s.extra,Math.floor(age*24))+' oz']
+ }[r.stage+'-'+r.step]
+ if(!label)return
+ const text=label.join(' · ')
  $('pumpTrace').textContent=text
- if(wait){
-   if(!btn.dataset.pair)btn.disabled=Date.now()<wait
-   if($('padMass'))$('padMass').textContent=text
- }
+ if(!btn.dataset.pair)btn.disabled=!ready
+ if($('padMass'))$('padMass').textContent=text
+ if($('photoMass'))$('photoMass').querySelector('text').textContent=label[1]
+ if($('micronDisplay'))$('micronDisplay').textContent=microns
+ if(ready&&$('rigError').textContent.startsWith('Wait for'))$('rigError').textContent='Measurement complete. Continue with the indicated step.'
 }
 function finish(){
  s.finished=true;playing=false;audio.silence()
@@ -259,16 +286,30 @@ function ticketList(){
 }
 function action(cmd){
  const [a,v]=cmd.split(':')
+ if((s.rig||s.work)&&['meter','manifold','air','temp','heat','part','clamp','map','restart','fix','verify','advance'].includes(a))return diagnose()
  if(s.finished&&['save','fix','verify','toggle','advance','restart','set','hvac','bolt','cover','fanOn','continue'].includes(a))return action('report')
  if(['where','walk','move','zoom','home','spots'].includes(a)){
    view.command(a,v);sync();return
  }
  switch(a){
- case 'close':return close()
+ case 'close':returnToJob=fromPower=false;return close()
+ case 'collect':{
+   returnToJob=true
+   if(deadTest(v)&&s.power||!deadTest(v)&&!s.power&&!['filter','pan','coil'].includes(v))return power()
+   return action(testRoute(v))
+ }
+ case 'task':{
+   if(!s.work||topic!=='procedure'||s.finished)return
+   const issue=advanceTask(s,v)
+   persist()
+   if(issue)return notify(issue)
+   if(s.work.step===3)return apply(s.work.k)
+   return diagnose()
+ }
  case 'work':return showWork()
  case 'kit':return serviceKit()
  case 'practice':persist();location.href='mobile.html?v=8.4#tools3d';return
- case 'help':return show('help','A service call from start to finish','<small>ServiceTech Pro 9.1</small><p>Tap Sound to hear equipment in the selected view. A paused or isolated system is quiet. If playback is interrupted, tap Retry.</p><p>Ask the customer what happened. Use white markers or tap components in 3D. Inside view lets you watch the system running. For bolt practice show the cover, isolate power and tap the hex heads. Restore power to run in the same view. Drag the view, zoom in or move sideways.</p><p>Use Meter for manual probes and Service for visual checks. Log at least two relevant measurements. For isolated tests use the safety station first.</p><p>Open Job → Diagnose & repair. After a repair, restore power, run the system and verify its performance. A second fault may still be present.</p><p>The clock runs at 3× initially. Speed changes simulated time only. Assessments use 15 minutes of visible browser time. Values, isolation steps and estimates are illustrative.</p>'+b('spec','Training targets','book-open','secondary wide'))
+ case 'help':return show('help','A service call from start to finish','<small>ServiceTech Pro 9.2</small><p>Tap Sound to hear equipment in the selected view. A paused or isolated system is quiet. If playback is interrupted, tap Retry.</p><p>Ask the customer what happened. Use white markers or tap components in 3D. Inside view lets you watch the system running. For bolt practice show the cover, isolate power and tap the hex heads. Restore power to run in the same view. Drag the view, zoom in or move sideways.</p><p>Use Meter for manual probes and Service for visual checks. Log at least two relevant measurements. For isolated tests use the safety station first.</p><p>Open Job → Diagnose & repair. After a repair, restore power, run the system and verify its performance. A second fault may still be present.</p><p>The clock runs at 3× initially. Speed changes simulated time only. Assessments use 15 minutes of visible browser time. Values, isolation steps and estimates are illustrative.</p>'+b('spec','Training targets','book-open','secondary wide'))
  case 'spec':return show('spec','Equipment reference','<small>Training fixture · 3 ton TXV</small>'+[
  ['Charge','6 lb 8 oz + '+s.extra+' oz line'],['SH / SC','8–12 °F each'],['Airflow','1,200 CFM'],['External static','≤ 0.50 in. w.c.'],['Filter loss','≤ 0.15 in. w.c.'],['Cooling split','16–22 °F'],['Heating rise','35–55 °F'],['Dual run','45/5 µF ±6%'],['Blower capacitor','10 µF ±6%'],['Coil resistance','15–20 Ω'],['Compressor RLA','16 A'],['Draft closes','≤ −0.90 in. w.c.'],['Flame proof','≥ 1 µA'],['Cold igniter','40–90 Ω']].map(a=>row(...a)).join('')+'<p>Use the actual manufacturer data for real equipment. Targets here describe this particular simulation.</p>')
  case 'reference':return reference(v==='heat')
@@ -330,12 +371,21 @@ function action(cmd){
    m[v]=!m[v];persist();return openTool(topic)
  }
  case 'save':{
+   if(s.rig||s.work)return diagnose()
    const valid=log(s,v)
-   close();notify(valid?'Logged · '+labels[v]:'Observation only. Check demand, airflow or stabilization.');return
+   const message=valid?'Logged · '+labels[v]:s.notes[0]?.reason||'Check the test conditions.'
+   if(!valid&&$('alertLine')){
+     persist()
+     // Keep the test connected so the learner can resample after startup.
+     return notify(message)
+   }
+   close()
+   if(returnToJob)return diagnose()
+   notify(message);return
  }
  case 'power':case 'capSafety':return power()
  case 'toggle':
-   if(s.rig)return runRig()
+   if(s.rig||s.work)return diagnose()
    s.power=!s.power
    hand.tips=[]
    if(s.power){
@@ -347,6 +397,7 @@ function action(cmd){
    step(s)
    close()
    view.panel()
+   if(fromPower){fromPower=false;return diagnose()}
    notify(!s.power?'Power isolated · stored energy released':!read(s).board?'Power restored · check the 24 V circuit':!read(s).call?'Power restored · check the thermostat for demand':'Running simulation · safety guards secured')
    break
  case 'cover':{
@@ -377,11 +428,14 @@ function action(cmd){
  case 'restart':if(!s.heat)return notify('Choose a heating dispatch first.');if(!s.power)return power()
    s.power=false;step(s);s.power=true;s.mode='Heat';playing=true;step(s);break
  case 'repair':return diagnose()
- case 'continue':return runRig()
+ case 'continue':return diagnose()
  case 'fix':return doRepair()
- case 'advance':if(!s.power)return notify('Restore power first.');step(s,90);break
+ case 'advance':
+   if(!s.power)return power()
+   step(s,90)
+   break
  case 'verify':
-   if(!verified(s))return notify('Performance is outside the training targets. Check demand, allow startup time and investigate remaining faults.')
+   if(!verified(s))return notify('Review the performance checks and investigate any remaining symptoms.')
    finish();return
  }
  view.controls();sync();persist()

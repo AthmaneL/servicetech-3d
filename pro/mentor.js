@@ -1,4 +1,4 @@
-import {labels} from './system.js'
+import {labels,faults,evidence,priority,evidenceTip} from './system.js'
 import {b,esc} from '../lab/ui.js'
 const cues={
  vent:'Start at a register. Does the indoor blower move any air when cooling is requested?',
@@ -34,11 +34,9 @@ export function advice(s,q,p){
  if(/subcool|superheat|pressure|charge/i.test(q))return 'Use dew temperature for superheat and bubble temperature for subcooling. '+(seen.has('gauges')&&p.stable?'Right now, '+p.suction+' − '+(p.suction-p.sh).toFixed(1)+' gives '+p.sh+' °F SH. '+(p.liquid+p.sc).toFixed(1)+' − '+p.liquid+' gives '+p.sc+' °F SC. What does airflow suggest?':'First check airflow, then connect both hoses, open the sensor valves and fit both line probes.')
  if(/read|explain|interpret/i.test(q)&&last)return context+(last.valid?'Which other measurement would rule out an alternative? ':'The sample was taken outside the required conditions. Check demand, airflow and stabilization.')+(cues[last.k]||'Compare with the nameplate.')
  if(!s.ids.length)return 'Run the system after the repair and compare the temperature difference, airflow and operating state with the nameplate.'
- const priority=['drain','fuse','motor','draft','igniter','sensor','contact','drop','fan','blower','filter','leak','coil','restriction','charge','over']
  const k=priority.find(f=>s.ids.includes(f))
- const path={drain:['float','pan'],fuse:['source','fuse'],motor:['draft','inducerA'],draft:['sequence','draft'],igniter:['sequence','hsi'],sensor:['sequence','signal'],contact:['coilV','ohm'],drop:['demand','coilV'],fan:['fan','cap'],blower:['vent','blowerCap'],filter:['air','filter'],leak:['air','delivery'],coil:['coil','gauges'],restriction:['gauges','lines'],charge:['air','gauges','leakTest'],over:['gauges','amps']}[k]
- const next=path.find(t=>!seen.has(t))
- return context+(next?cues[next]:'You have two relevant readings. Explain how they support your diagnosis, then check your proposed repair.')
+ const next=evidence(s,k)[0]
+ return context+(next?cues[next]+' '+evidenceTip(k,next):'You have the '+faults[k].tests.length+' supporting readings. Explain your diagnosis and review the proposed repair.')
 }
 export function conversation(s){
  return `<small>Field coach · ${s.assists} prompts</small>

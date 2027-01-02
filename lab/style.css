@@ -461,17 +461,18 @@ dialog.large.seqDialog{width:min(915px,97vw);max-height:96dvh}
 
 /* The ceramic stays cold. Only the resistive element incandesces. */
 .cutaway.cabinet{background:#897967 url(cabinet.webp) center/cover}
-.element .hsi,.element .bloom{animation:hsiHeat var(--heat-time) linear var(--heat-delay,0s) both;animation-play-state:var(--heat-mode,running)}
-.element .bloom{animation-name:heatSpill}
-.element.cooling .hsi,.element.cooling .bloom{animation-direction:reverse;animation-play-state:running;animation-duration:1.1s}
+.element .hsi,.element .bloom{animation:hsiHeat var(--heat-time) linear var(--heat-delay,0s) both!important;animation-play-state:var(--heat-mode,running)!important}
+.element .bloom{animation-name:heatSpill!important}
+.element.cooling .hsi,.element.cooling .bloom{animation-direction:reverse!important}
 @keyframes hsiHeat{
- 0%{stroke:#464141}
- 19%{stroke:#922313}
- 43%{stroke:#ff4614}
- 75%{stroke:#ffb431}
- 100%{stroke:#ffffd9}
+ 0%,9%{stroke:#393539}
+ 21%{stroke:#751c0d}
+ 39%{stroke:#d6360b}
+ 62%{stroke:#ff811b}
+ 84%{stroke:#ffcb63}
+ 100%{stroke:#fff1b0}
 }
-@keyframes heatSpill{0%,12%{opacity:0}55%{opacity:.57}100%{opacity:1}}
+@keyframes heatSpill{0%,19%{opacity:0}42%{opacity:.18}74%{opacity:.66}100%{opacity:1}}
 #equipmentView{float:right;font-size:12px;min-height:36px;padding:6px 10px;border:1px solid #495562;background:#212c39;color:#f2f7fc}
 #seqTitle{overflow-wrap:break-word}
 #viewport.outdoorTools,.outdoorTools .zoom{flex-direction:row;align-items:center}

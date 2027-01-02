@@ -1,5 +1,5 @@
 // Dimensions use the equipment model's 18-inch grid.
-export function decorate({T,scene,renderer,camera,controls,indoor,box,cylinder,pipe,ring,plate,parts,invalidate,software}){
+export function decorate({T,scene,renderer,camera,controls,indoor,box,cylinder,pipe,ring,plate,parts,invalidate,software,burner}){
  const metal=0xb2bdc7,dark=0x2a3139,white=0xe6e4df,copper=0xcc7347,pi=Math.PI
  const floor=indoor?-1.59:-1.2
  scene.background=new T.Color(indoor?0x554e48:0xafd6e3)
@@ -19,7 +19,8 @@ export function decorate({T,scene,renderer,camera,controls,indoor,box,cylinder,p
  ground.material.map=map
  const frost=[],panelScrews=plate.children.filter(o=>o.userData.bolt!=null)
  const dust=[]
- let element,glow
+ const jets=[]
+ let element,glow,heat=0,slope=0,start=0
  if(indoor){
    box(scene,0x9c9288,0,1.1,-1.25,17,6,.11)
    for(let i=-7;i<=7;i++)box(scene,0x9d7755,i*1.1,1,-1.12,.1,5.3,.21)
@@ -47,8 +48,33 @@ export function decorate({T,scene,renderer,camera,controls,indoor,box,cylinder,p
      for(const j of [-1,1])box(scene,dark,-3.3+j*.88,-.41,.44,.07,2.34,.07)
      box(scene,i%2?0x63787d:0xb08554,-3.41,-1.17+i*.61,.04,1.2,.43,.64)
    }
-   element=pipe(scene,0x332f27,.016,[-.6,1,.5],[-.61,1.2,.5],[-.55,1.2,.5],[-.54,1.07,.5])
-   glow=new T.PointLight(0xff5d15,0,1.1);glow.position.set(-.52,1.14,.55);scene.add(glow)
+   // Four burner mouths, aligned with the four flames in the cabinet view.
+   const spill=new T.PointLight(0x3982ff,.33,.93)
+   spill.position.set(0,1.14,.6)
+   burner.add(spill)
+   for(let i=0;i<4;i++){
+     const jet=new T.Group()
+     jet.position.set(-.48+i*.32,1.12,.47)
+     burner.add(jet)
+     jets.push(jet)
+     for(const [radius,h,color,opacity] of [[.074,.142,0x185bff,.58],[.05,.093,0x42bfff,.83],[.023,.067,0xd2f7ff,.78]]){
+       const mat=new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})
+       dust.push(mat)
+       const cone=new T.Mesh(new T.ConeGeometry(radius,h,24),mat)
+       cone.rotation.x=Math.PI*.39
+       cone.position.set(0,.016,h*.45)
+       jet.add(cone)
+     }
+   }
+   const igniter=new T.Group()
+   scene.add(igniter)
+   igniter.position.set(-.61,1.025,.49)
+   igniter.rotation.z=-.53
+   box(igniter,0xeee2cc,0,-.03,0,.064,.09,.044)
+   box(igniter,metal,0,-.048,0,.13,.016,.053)
+   box(igniter,0x383336,0,.083,0,.035,.15,.019)
+   element=Array.from({length:14},(_,i)=>box(igniter,0x262121+i,0,.037+.0086*i,.011,.03,.0088,.006))
+   glow=new T.PointLight(0xff6315,0,.58);glow.position.set(-.53,1.14,.55);scene.add(glow)
    frost.push(box(scene,0xc9f0fc,0,1.85,.484,1.46,.54,.02))
  }else{
    for(let j=0;j<24;j++)box(scene,j%2?0xbdc5c9:0xbac2c6,0,floor+j*.279,-1.51,23,.284,.11,-.14)
@@ -83,10 +109,19 @@ export function decorate({T,scene,renderer,camera,controls,indoor,box,cylinder,p
    plate.visible=p.cover>0
    for(const o of panelScrews)o.visible=p.screws?p.screws.includes(o.userData.bolt):o.userData.bolt<p.cover
    for(const obj of frost){obj.visible=p.ice>.01;obj.material.opacity=p.ice*.96}
-   if(element){
-     const t=p.heat||0
-     element.material.emissive.setRGB(t*3,t*t*1.1,t*t*.24)
-     glow.intensity=t*.36
-   }
+   heat=p.heat||0;slope=p.heatSlope||0;start=performance.now()
+  },
+  frame(now){
+   if(!element)return
+   if(burner.visible)jets.forEach((jet,i)=>{
+     jet.scale.z=1+Math.sin(now*.031+i*4)*.07+Math.sin(now*.051+i*2)*.055
+     jet.rotation.x=.035*Math.sin(now*.019+i)
+   })
+   const t=Math.min(1,Math.max(0,heat+slope*(now-start)/1000))
+   element.forEach((seg,i)=>{
+     const f=Math.max(0,t*(.29+.71*Math.min(i/9,1))-.1)
+     seg.material.emissive.setRGB(1.8*f,f**2*.89,f**4*.32)
+   })
+   glow.intensity=t*t*.29
   },dispose(){map.dispose();dust.forEach(m=>m.dispose());scene.traverse(l=>l.shadow?.dispose())}}
 }

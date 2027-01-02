@@ -1,16 +1,16 @@
 # ServiceTech Pro · residential field lab
 
-[Run a service call](../pro.html?v=9.1) or [study a working furnace](../pro.html?v=9.1#heat). Synthesized equipment sound starts on first interaction. The speaker control shows its state and remembers mute. If the browser interrupts playback, tap Retry. The photo workspace runs without WebGL. Walk in 3D adds orbit, lateral movement and zoom in a utility room or outside at the condensing unit. Controls use touch or a mouse.
+[Run a service call](../pro.html?v=9.2) or [study a working furnace](../pro.html?v=9.2#heat). Synthesized equipment sound starts on first interaction. The speaker control shows its state and remembers mute. If the browser interrupts playback, tap Retry. The photo workspace runs without WebGL. Walk in 3D adds orbit, lateral movement and zoom in a utility room or outside at the condensing unit. Controls use touch or a mouse.
 
 ## Work a call
 
 1. Open Job and ask the customer about the symptoms. Check the nameplate. Dispatch also offers healthy heating and cooling references that suspend a practice call. Use Next stage to pause the reference at a transition. Return with Back to my job.
 2. Visit the thermostat, furnace and outdoor unit. Inspect the markers or use Service. Use Show cover and Inside view while running. To practice removal, show the cover and use virtual isolation before tapping the four bolts. Restore power & run keeps fully open views visible with guards and interlocks simulated. Partial covers are secured on restore. Use isolation for capacitance and resistance tests. During isolation or a 24 V fault the lab shows the room temperature and saved setpoint separately from the simulated control power status. The simulated instruments have access to test points through the inspection view.
 3. Use Meter to fit the leads, set the dial and place probes. The A range opens a single-conductor clamp. Schematics links to test locations. Use the manifold sensor valves and line clamps for running readings. The separate R-410A calculator cannot submit evidence.
-4. Log relevant observations. Readings may need airflow, a call for operation or 30 simulated seconds of continuous compressor operation. After each repair, take new measurements for remaining faults.
-5. Open Job and choose Diagnose & repair. Explain your reasoning. The simulator checks recorded evidence and the selected cause. It saves your explanation without grading the writing.
-6. Refrigerant circuit repairs open four guided stations. Tap pairs of fittings, move equipment, follow the recovery, hold and evacuation readings and enter charge by weight. The service pad includes a photo fallback. Transfer rates, pressures, recovery, isolation, decay and service times are illustrative. The virtual tools do not simulate collision physics, contamination or real fluid transport in hoses.
-7. Restore power and verify performance after startup. Export the completed report for a copy outside this browser.
+4. Open Job and choose Diagnose & repair. Select a possible cause to see its supporting tests. Tap a test to open its instrument or inspection. Capture intermittent voltage drops while they occur and wait for an actual failure before logging an ignition fault. Check airflow and allow 30 simulated seconds of continuous compressor operation for running refrigerant measurements. Explain your reasoning. The lab saves your draft and checks the evidence without grading the writing.
+5. Isolate the virtual equipment and start the repair. Inspect the assembly, choose the part or corrective action, then confirm the result. You can resume an unfinished procedure from the work order.
+6. Refrigerant repairs use a service pad with 3D and photo views. Connect pairs of fittings and watch recovery and pressure rebound. For a leak or restriction, complete the repair and pressure test. The overcharge exercise skips this station and models full recovery and recharge. Check evacuation and isolated decay, then prime, tare and weigh in the specified charge. Transfer rates, pressures, recovery, isolation, decay and service times are illustrative. The virtual tools do not simulate collision physics, contamination or real fluid transport in hoses.
+7. Restore power and review the performance checks after startup. If a problem remains, collect fresh measurements before the next repair. Verify the system and export the completed report to keep a copy outside this browser.
 
 ## Model and limits
 
@@ -24,4 +24,4 @@ The active job and up to 40 recent reports are saved in this browser's local sto
 
 ## Testing
 
-Run `npm test` for the engine tests, including all 359 combinations. Serve the repository at port 4173 and run `node tests/pro.cjs` and `node tests/pro-rig.cjs` with Playwright installed. Use `node tests/pro-controls.cjs` for audio, panel and thermostat regression checks. The controls and Pro work order tests also support `WEBKIT=1`. All three scripts accept a complete Pro URL as the first argument.
+Run `npm test` for the engine tests, including all 359 combinations. Serve the repository at port 4173 with Playwright installed. Run `node tests/pro-calls.cjs` to exercise all 20 complaint selections on a controlled simulation clock. Run `node tests/pro.cjs` for the work order and reload test, `node tests/pro-rig.cjs` for the timed 3D service pad and `node tests/pro-controls.cjs` for audio, panels and thermostat. The controls and work order tests also support `WEBKIT=1`. All four scripts accept a complete Pro URL as the first argument.
